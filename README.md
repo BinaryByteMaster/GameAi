@@ -1,0 +1,108 @@
+# GameAkashic AI
+
+The Ultimate Gaming Intelligence: a dark-blue neon gaming assistant website with four main pages and a Node.js backend.
+
+| Page | URL | What it does |
+| --- | --- | --- |
+| Login | `/login` | Sign in with Google (Gmail), Sign in with Apple, or continue as a guest |
+| Home | `/` | Welcome banner, quick Ask AI box, featured games, trending builds, progress chart, patch updates, saved builds, AI recommendations |
+| Ask AI | `/ask` | Chat that streams answers from the Claude API, with a build card, sources, game context, tools and chat history |
+| Game Hub | `/games` | All 7 games with category tabs, search, genre/platform/sort filters |
+| Item Database | `/items` | 168 League of Legends items (Patch 14.23), filters, grid/list view, pagination and an item detail panel |
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install
+cp .env.example .env      # Windows: copy .env.example .env
+npm start
+```
+
+Open http://localhost:3000 and click **Continue as guest** (or sign in once Google/Apple are set up).
+`npm run dev` restarts the server when you edit files, and `npm test` runs the API tests.
+
+## Turn on the AI chat (Claude API)
+
+Without a key, Ask AI replies with demo answers. To get real answers:
+
+1. Create an API key at https://platform.claude.com (Settings → API keys).
+2. Put it in `.env`: `ANTHROPIC_API_KEY=sk-ant-...`
+3. Restart the server.
+
+The chat uses `claude-opus-5-5` by default (change `CLAUDE_MODEL` to use another model). When the **Web Research** switch is on, Claude can search the web for the latest patch notes and guides, and the sources appear under the answer.
+
+## Set up Sign in with Google (Gmail)
+
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and create (or pick) a project.
+2. Open **APIs & Services → OAuth consent screen**, choose *External*, and fill in the app name, support email and the `email`, `profile`, `openid` scopes.
+3. Open **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**.
+4. Under **Authorized redirect URIs** add `http://localhost:3000/auth/google/callback` (and your live URL later, for example `https://yourdomain.com/auth/google/callback`).
+5. Copy the client ID and secret into `.env`:
+   ```
+   GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=xxxx
+   ```
+6. Restart the server. The Google button on the login page becomes active.
+
+## Set up Sign in with Apple
+
+Apple sign-in needs a paid Apple Developer account, and Apple only redirects to **https** addresses (not `localhost`). For local testing, use a tunnel such as `ngrok http 3000` and set `BASE_URL` to the https address it gives you.
+
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), create an **App ID** with *Sign in with Apple* enabled.
+2. Create a **Services ID** (for example `com.yourname.gameakashic.web`). This is your `APPLE_CLIENT_ID`. Enable *Sign in with Apple*, click **Configure**, pick the App ID, and add:
+   - Domain: `yourdomain.com`
+   - Return URL: `https://yourdomain.com/auth/apple/callback`
+3. Under **Keys**, create a key with *Sign in with Apple* enabled. Download the `AuthKey_XXXXXXXXXX.p8` file (you can only download it once) and note the **Key ID**.
+4. Your **Team ID** is shown at the top right of the developer site.
+5. Fill in `.env`:
+   ```
+   BASE_URL=https://yourdomain.com
+   APPLE_CLIENT_ID=com.yourname.gameakashic.web
+   APPLE_TEAM_ID=ABCDE12345
+   APPLE_KEY_ID=XXXXXXXXXX
+   APPLE_PRIVATE_KEY_PATH=./AuthKey_XXXXXXXXXX.p8
+   ```
+6. Restart the server. Apple sends the user's name only the first time they sign in.
+
+Set `ALLOW_GUEST=false` when you want everyone to sign in with Google or Apple.
+
+## Project layout
+
+```
+server/
+  index.js   Express app: pages, sessions and the JSON API
+  auth.js    Google + Apple OAuth (OpenID Connect, ID tokens verified with jose)
+  chat.js    Ask AI: streams Claude API answers to the browser (server-sent events)
+  data.js    Mock data: games, items, builds, patches, progress
+public/
+  *.html     One page per screen (login, home, ask, games, items)
+  css/app.css  The whole neon theme
+  js/        layout.js (sidebar + header), icons.js, art.js, and one script per page
+  img/       Put your own images here
+test/        API tests (npm test)
+```
+
+### API
+
+All `/api` routes need a signed-in session.
+
+`GET /api/me`, `GET /api/home`, `GET /api/games?category=&q=&sort=`, `GET /api/items?game=lol&q=&role=&stat=&tier=&sort=&page=&perPage=`, `GET /api/items/:id`, `GET /api/ask/context`, `GET /api/chat/history`, `GET /api/chat/history/:id`, `POST /api/chat` (streams `text`, `card`, `sources`, `done` events), `GET /api/search?q=`.
+
+## Images and artwork
+
+All game, item and character artwork on the site is original and generated in the browser (`public/js/art.js`), so there are no official logos, champion art or item images in the project. If you have images you have the rights to use, put them in `public/img/` and add an `image` field to the matching entry in `server/data.js`, for example:
+
+```js
+{ id: 'lol', name: 'League of Legends', image: '/img/games/lol.jpg', ... }
+{ id: 'infinity-edge', name: 'Infinity Edge', image: '/img/items/infinity-edge.png', ... }
+```
+
+Game and item names are used only to refer to those games. League of Legends, Call of Duty, Minecraft, Valorant, Dota 2, Factorio and Satisfactory are trademarks of their owners.
+
+## Before going live
+
+- Set `NODE_ENV=production`, a long random `SESSION_SECRET`, and `BASE_URL` to your https address.
+- Users, chat history and sessions are kept in memory, so they reset when the server restarts. Swap in a database (and a session store such as `connect-redis` or `connect-pg-simple`) for real use.
+- Replace the mock data in `server/data.js` with a live data source when you have one.

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in – GameAkashic AI</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="login-page">
+    <section class="login-art" id="art">
+      <div class="txt">
+        <a class="brand" href="/login" id="brand"></a>
+        <h1>Welcome to<br>GameAkashic <span class="ai">AI</span></h1>
+        <p>Your all-in-one AI gaming companion. Discover, analyze, build, simulate and master your favorite games.</p>
+        <div class="feats" id="feats"></div>
+      </div>
+    </section>
+    <section class="login-box">
+      <div class="login-card">
+        <h2>Sign in</h2>
+        <p>Sign in to save builds, chat history and your progress.</p>
+        <div id="err"></div>
+        <a class="oauth google" id="google" href="/auth/google">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Sign in with Google
+        </a>
+        <p class="setup-hint" id="googleHint" hidden>Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env</p>
+        <a class="oauth apple" id="apple" href="/auth/apple">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
+          Sign in with Apple
+        </a>
+        <p class="setup-hint" id="appleHint" hidden>Apple sign-in needs the APPLE_* settings in .env</p>
+        <div id="guestBox" hidden>
+          <div class="divider">or</div>
+          <form method="post" action="/auth/guest"><input type="hidden" name="returnTo" id="returnTo"><button class="btn-ghost">Continue as guest</button></form>
+        </div>
+        <p class="login-note">By signing in you agree to the Terms of Service and Privacy Policy.</p>
+      </div>
+    </section>
+  </div>
+  <script type="module">
+    import { brandMark, heroArt } from '/js/art.js';
+    import { icon } from '/js/icons.js';
+    const $ = (s) => document.querySelector(s);
+    $('#art').insertAdjacentHTML('afterbegin', heroArt('home'));
+    $('#brand').innerHTML = `${brandMark(52)}<div><b>GameAkashic <span>AI</span></b><small>The Ultimate Gaming Intelligence</small></div>`;
+    $('#feats').innerHTML = [['bolt', 'AI Game Advice'], ['layers', 'Build Optimization'], ['flask', 'Simulation'], ['bars', 'Performance Analysis']]
+      .map(([i, t]) => `<span class="chip">${icon(i)} ${t}</span>`).join('');
+    const params = new URLSearchParams(location.search);
+    const returnTo = params.get('returnTo') || '/';
+    $('#returnTo').value = returnTo;
+    for (const p of ['google', 'apple']) $('#' + p).href = `/auth/${p}?returnTo=${encodeURIComponent(returnTo)}`;
+    const errors = {
+      google_not_configured: 'Sign in with Google is not set up yet on this server.',
+      apple_not_configured: 'Sign in with Apple is not set up yet on this server.',
+      google_failed: 'Google sign-in did not complete. Please try again.',
+      apple_failed: 'Apple sign-in did not complete. Please try again.',
+      session: 'Could not start your session. Please try again.',
+    };
+    const e = params.get('error');
+    if (e) $('#err').innerHTML = `<div class="login-err" role="alert">${errors[e] || 'Sign-in failed. Please try again.'}</div>`;
+    fetch('/auth/providers').then((r) => r.json()).then((p) => {
+      if (!p.google) { $('#google').classList.add('off'); $('#googleHint').hidden = false; }
+      if (!p.apple) { $('#apple').classList.add('off'); $('#appleHint').hidden = false; }
+      $('#guestBox').hidden = !p.guest;
+    });
+  </script>
+</body>
+</html>
