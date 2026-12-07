@@ -484,3 +484,19 @@ a, button, .chip, .gcard, .icard, .gtile, .scard, .rcard, .build-row, .hist, .sr
 }
 
 [hidden] { display: none !important; }
+
+/* ---------- Background art ---------- */
+body {
+  background-image:
+    linear-gradient(180deg, rgba(3, 8, 20, .35), rgba(3, 8, 20, .55)),
+    url('/img/bg-app.svg');
+  background-size: cover, cover; background-position: center, center bottom;
+  background-attachment: fixed, fixed;
+}
+.login-page { background: #030817 url('/img/bg-login.svg') center / cover no-repeat fixed; }
+.login-art { background: none; border-right: 0; }
+.login-art .hero-art { display: none; }
+.login-art::after { background: linear-gradient(90deg, rgba(3, 8, 22, .62) 0%, rgba(3, 8, 22, .15) 55%, rgba(3, 8, 22, 0) 100%); }
+.login-box { background: linear-gradient(90deg, rgba(3, 8, 22, 0), rgba(3, 8, 22, .55) 35%); }
+.login-card { background: rgba(7, 20, 50, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+@media (max-width: 860px) { .login-box { background: rgba(3, 8, 22, .45); } }
