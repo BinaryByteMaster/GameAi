@@ -7,9 +7,15 @@
 // the Valorant agent portrait comes from valorant-api.com, a community mirror
 // of the game's assets.
 //
-// Other publishers (Activision, Mojang, Valve, Wube, Coffee Stain) have no
-// policy that clearly covers this kind of site, so their games keep the
-// original generated art. Add your own licensed images with the `image` field.
+// Factorio: Wube's official press kit (https://factorio.com/presskit) says
+// "You are welcome to use any of the assets, screenshots, and artwork, that
+// you can find on our website", so the Factorio card uses an official screenshot.
+//
+// Activision (Call of Duty), Valve (Dota 2) and Coffee Stain (Satisfactory)
+// have no policy that clearly covers this kind of site, so those games use
+// original generated art. Mojang's usage guidelines allow screenshots you take
+// yourself (with their disclaimer), but not their official art, so Minecraft
+// also uses original art until you add your own screenshot.
 
 export const DDRAGON = 'https://ddragon.leagueoflegends.com/cdn';
 let version = '16.23.1';
@@ -41,12 +47,15 @@ const baseName = (n) => n.replace(/ \(Arena \d+\)$/, '');
 export const itemImage = (name) => { const id = ITEM_IDS[baseName(name)]; return id ? `${DDRAGON}/${version}/img/item/${id}.png` : null; };
 export const championSplash = (champ, skin = 0) => `${DDRAGON}/img/champion/splash/${champ}_${skin}.jpg`;
 export const championTile = (champ) => `${DDRAGON}/img/champion/tiles/${champ}_0.jpg`;
+export const FACTORIO_SCREENSHOT = 'https://factorio.com/static/img/screenshots/screenshot-1.jpg';
 export const VALORANT_JETT = 'https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png';
 
 // Apply image URLs to the mock data (mutates it).
 export function applyImages(data) {
   const lol = data.games.find((g) => g.id === 'lol');
   if (lol) Object.assign(lol, { image: championSplash('Ahri'), imagePos: '72% 20%' });
+  const fac = data.games.find((g) => g.id === 'factorio');
+  if (fac) Object.assign(fac, { image: FACTORIO_SCREENSHOT, imagePos: '50% 40%' });
   const val = data.games.find((g) => g.id === 'valorant');
   if (val) Object.assign(val, { image: VALORANT_JETT, imageMode: 'overlay', imagePos: '50% 22%' });
   for (const it of data.items) {

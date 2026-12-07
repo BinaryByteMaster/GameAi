@@ -32,7 +32,8 @@ function render() {
   if (state.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
   if (state.sort === 'popular') list = [...list].sort((a, b) => all.indexOf(a) - all.indexOf(b));
   if (state.sort === 'players') list = [...list].sort((a, b) => playersNum(b.players) - playersNum(a.players));
-  $('#grid').innerHTML = list.length ? list.map((g, i) => card(g, list.length > 3 && i >= 3)).join('') : '<p class="skeleton">No games match these filters.</p>';
+  $('#grid').innerHTML = list.length ? list.map((g, i) => card(g, list.length > 3 && i >= 3)).join('')
+    : `<div class="empty">${icon('search')}<b>No games match that yet</b>Try a different name or clear the filters to see all ${all.length} games.<br><button class="btn-ghost" data-reset>Show all games</button></div>`;
 }
 
 async function init() {
@@ -54,7 +55,8 @@ async function init() {
     <label class="select">${icon('tag')}<span class="lbl">Tools:</span><select id="tools"><option>All</option><option>Builds</option><option>Optimizer</option><option>Simulator</option><option>Data</option></select>${icon('down', 'chev')}</label>
     <label class="select">${icon('sort')}<span class="lbl">Sort:</span><select id="sort"><option value="popular">Popular</option><option value="players">Players</option><option value="name">A–Z</option></select>${icon('down', 'chev')}</label>
   </div>
-  <div class="games-grid" id="grid"></div>`;
+  <div class="games-grid reveal" id="grid"></div>`;
+  $('#grid').addEventListener('click', (e) => { if (!e.target.closest('[data-reset]')) return; Object.assign(state, { cat: 'all', q: '', genre: 'All', platform: 'All' }); $('#gq').value = ''; $('#genre').value = 'All'; $('#platform').value = 'All'; $$('.cat-tabs button').forEach((x) => x.classList.toggle('active', x.dataset.cat === 'all')); render(); });
 
   $$('.cat-tabs button').forEach((b) => b.addEventListener('click', () => {
     $$('.cat-tabs button').forEach((x) => x.classList.toggle('active', x === b)); state.cat = b.dataset.cat; render();
@@ -63,7 +65,7 @@ async function init() {
   $('#genre').addEventListener('change', (e) => { state.genre = e.target.value; render(); });
   $('#platform').addEventListener('change', (e) => { state.platform = e.target.value; render(); });
   $('#sort').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
-  $('#tools').addEventListener('change', () => toast('Every game supports all tools'));
+  $('#tools').addEventListener('change', () => toast('Every game here works with all four tools.'));
   render();
 }
 init();

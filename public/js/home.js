@@ -49,7 +49,7 @@ async function init() {
     </nav>
   </section>
 
-  <div class="home-grid">
+  <div class="home-grid reveal">
     <section class="panel ask-card">${robot()}
       <div><h2>Ask GameAkashic <span class="ai">AI</span></h2><p>Get game tips, build advice, meta analysis, or any gaming question.</p></div>
       <form class="prompt-mini" id="quickAsk">${icon('chat')}<input name="q" placeholder="e.g. Best Ahri build for Patch 14.24?" aria-label="Ask a question">
@@ -58,7 +58,7 @@ async function init() {
     </section>
 
     <section class="panel featured"><div class="panel-h"><h2>${icon('gamepad')} Featured Games</h2><a class="link" href="/games">View All ${icon('arrowRight')}</a></div>
-      <div class="row">${d.games.slice(0, 6).map((g) => `<a class="gtile" href="/games?q=${encodeURIComponent(g.name)}">${scene(g.scene, g.hue, { image: g.image, pos: g.imagePos, overlay: g.imageMode === 'overlay' })}
+      <div class="row reveal">${d.games.slice(0, 6).map((g) => `<a class="gtile" href="/games?q=${encodeURIComponent(g.name)}">${scene(g.scene, g.hue, { image: g.image, pos: g.imagePos, overlay: g.imageMode === 'overlay' })}
         <span class="lab">${gameBadge(g, 26)}<span>${esc(g.name)}</span></span></a>`).join('')}</div></section>
 
     <section class="panel trending"><div class="panel-h"><h2>${icon('fire')} Trending Builds</h2><a class="link" href="#" data-soon>View More ${icon('arrowRight')}</a></div>
@@ -75,7 +75,7 @@ async function init() {
         <div class="r"><span class="badge ${p.badge.toLowerCase()}">${p.badge}</span><small>${p.ago}</small></div></div>`).join('')}</section>
   </div>
 
-  <div class="home-grid2">
+  <div class="home-grid2 reveal">
     <section class="panel saved"><div class="panel-h"><h2>${icon('bookmark')} My Saved Builds</h2><a class="link" href="#" data-soon>View All ${icon('arrowRight')}</a></div>
       <div class="row">${d.saved.map((b) => `<a class="scard" href="#" data-soon>${scene(b.scene, b.hue, { image: b.image, pos: b.imagePos })}<span class="lab">${gameBadge(gameById[b.game], 26)}
         <span style="flex:1"><b>${esc(b.title)}</b><small>${esc(gameById[b.game].short)}</small></span>${icon('more', 'sm')}</span></a>`).join('')}
@@ -87,20 +87,20 @@ async function init() {
 
   const renderBuilds = (f) => {
     const list = d.trending.filter((b) => f === 'all' || b.game === f);
-    $('#builds').innerHTML = list.length ? list.map((b) => {
+    $('#builds').className = 'reveal'; $('#builds').innerHTML = list.length ? list.map((b) => {
       const g = gameById[b.game];
       const its = b.items.map((id) => itemIcon(d.itemsById[id] || { icon: id, hue: g.hue }, 26)).join('');
       return `<div class="build-row"><div class="thumb">${scene(b.scene, b.hue, { image: b.image, pos: b.imagePos })}</div>
         <div><b>${esc(b.title)}</b><div class="meta">${gameBadge(g, 16)} ${esc(g.name)}
           <span>${icon(b.winIcon || 'crown')} ${b.winRate}</span><span>${icon(b.viewIcon)} ${b.views}</span></div></div>
         <div class="items">${its}</div><button class="bm" aria-label="Save build">${icon('bookmark', 'sm')}</button></div>`;
-    }).join('') : '<p class="skeleton">No trending builds for this game yet.</p>';
+    }).join('') : `<div class="empty" style="padding:20px">${icon('fire')}<b>Nothing trending here yet</b>Builds for this game show up as players share them. Check back after the next patch.</div>`;
   };
   renderBuilds('all');
   $$('.filters .chip').forEach((c) => c.addEventListener('click', () => {
     $$('.filters .chip').forEach((x) => x.classList.toggle('active', x === c)); renderBuilds(c.dataset.f);
   }));
-  $('#builds').addEventListener('click', (e) => { if (e.target.closest('.bm')) toast('Build saved to My Builds'); });
+  $('#builds').addEventListener('click', (e) => { const b = e.target.closest('.bm'); if (!b) return; b.classList.toggle('on'); toast(b.classList.contains('on') ? 'Saved! Find it anytime in My Builds.' : 'Taken out of My Builds.'); });
   $('#quickAsk').addEventListener('submit', (e) => { e.preventDefault(); const q = e.target.q.value.trim() || 'Best Ahri build for Patch 14.24?'; location.href = `/ask?q=${encodeURIComponent(q)}`; });
 }
 init();

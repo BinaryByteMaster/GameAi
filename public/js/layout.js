@@ -73,8 +73,8 @@ export async function mountShell(page, { tagline = 'The Ultimate Gaming Intellig
   userBtn.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; userBtn.setAttribute('aria-expanded', String(!menu.hidden)); });
   document.addEventListener('click', () => { menu.hidden = true; $('.search-results').hidden = true; });
   $('.menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
-  $('.bell').addEventListener('click', () => toast('No new notifications'));
-  document.addEventListener('click', (e) => { const s = e.target.closest('[data-soon]'); if (s) { e.preventDefault(); toast('Coming soon'); } });
+  $('.bell').addEventListener('click', () => toast('You\'re all caught up. No new notifications.'));
+  document.addEventListener('click', (e) => { const s = e.target.closest('[data-soon]'); if (s) { e.preventDefault(); toast('This part is still being built. Check back soon!'); } });
 
   const form = $('.search'), input = form.q, results = $('.search-results');
   let timer;
@@ -91,6 +91,6 @@ export async function mountShell(page, { tagline = 'The Ultimate Gaming Intellig
   form.addEventListener('click', (e) => e.stopPropagation());
   form.addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (q) location.href = `/ask?q=${encodeURIComponent(q)}`; });
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.focus(); } });
-  $('main').insertAdjacentHTML('afterend', `<footer class="legal">GameAkashic AI was created under Riot Games' &quot;Legal Jibber Jabber&quot; policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. Other game names are trademarks of their owners and are used only to refer to their games.</footer>`);
+  $('main').insertAdjacentHTML('afterend', `<footer class="legal">GameAkashic AI was created under Riot Games' &quot;Legal Jibber Jabber&quot; policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. Factorio screenshot courtesy of Wube Software's press kit. Other game names are trademarks of their owners and are used only to refer to their games.</footer>`);
   return me;
 }

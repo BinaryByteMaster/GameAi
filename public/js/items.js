@@ -28,13 +28,13 @@ async function load() {
   const grid = $('#igrid');
   if (state.game !== 'lol') {
     const g = GAMES.find((x) => x[0] === state.game);
-    grid.innerHTML = `<p class="skeleton">${esc(g[1])} item data is coming soon. Connect a data source in <code>server/data.js</code> to fill it in.</p>`;
+    grid.innerHTML = `<div class="empty">${icon('database')}<b>${esc(g[1])} items are on the way</b>We're still adding this game's item data. Ask AI can answer item questions in the meantime.<br><a class="btn-ghost" href="/ask?q=${encodeURIComponent(`Best items in ${g[1]} right now`)}">${icon('chat', 'sm')} Ask about ${esc(g[1])} items</a></div>`;
     $('#ishow').innerHTML = `Showing <b>0</b> items`; $('#pager').innerHTML = ''; return;
   }
   const qs = new URLSearchParams({ game: state.game, q: state.q, role: state.role, stat: state.stat, tier: state.tier, sort: state.sort, page: state.page, perPage: 12 });
   const d = await api(`/api/items?${qs}`);
   $('#ishow').innerHTML = `Showing <b>${d.total}</b> items (Patch ${d.patch})`;
-  grid.innerHTML = d.items.length ? d.items.map(cardHtml).join('') : '<p class="skeleton">No items match these filters.</p>';
+  grid.innerHTML = d.items.length ? d.items.map(cardHtml).join('') : `<div class="empty">${icon('search')}<b>No items match that</b>Try fewer filters or a shorter search.</div>`;
   $('#pager').innerHTML = d.pages > 1 ? pager(d.page, d.pages) : '';
   if (!state.selected && d.items[0]) select(d.items[0].id, false);
 }
@@ -56,7 +56,7 @@ async function select(id, scroll = true) {
     <button class="btn-ghost" data-add>${icon('star')} Add to My Builds</button>`;
   $('.close', d).onclick = () => { d.hidden = true; state.selected = null; $$('.icard').forEach((c) => c.classList.remove('sel')); };
   $('[data-usage]', d).onclick = () => { location.href = `/ask?q=${encodeURIComponent(`Which champions build ${it.name} and when?`)}`; };
-  $('[data-add]', d).onclick = () => toast(`${it.name} added to My Builds`);
+  $('[data-add]', d).onclick = () => toast(`${it.name} is in My Builds now. Nice pick!`);
   if (scroll && innerWidth < 1100) d.scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -80,7 +80,7 @@ async function init() {
       ${sel('sort', 'Sort', 'sort', [['popular', 'Popular'], ['cost-high', 'Cost: High'], ['cost-low', 'Cost: Low'], ['name', 'A–Z']])}
     </div>
     <div class="ishow"><span id="ishow"></span><div class="viewtog"><button class="active" data-v="grid" aria-label="Grid view">${icon('grid', 'sm')}</button><button data-v="list" aria-label="List view">${icon('list', 'sm')}</button></div></div>
-    <div class="items-grid" id="igrid"></div>
+    <div class="items-grid reveal" id="igrid"></div>
     <div class="pager" id="pager"></div>
   </div><aside class="detail" id="detail" hidden></aside></div>`;
 
@@ -96,7 +96,7 @@ async function init() {
   $('#pager').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { state.page = +b.dataset.p; load(); } });
   $('#igrid').addEventListener('click', (e) => {
     const s = e.target.closest('[data-save]');
-    if (s) { const id = s.dataset.save; saved.has(id) ? saved.delete(id) : saved.add(id); s.classList.toggle('on'); localStorage.setItem('gak.savedItems', JSON.stringify([...saved])); toast(saved.has(id) ? 'Bookmarked' : 'Bookmark removed'); return; }
+    if (s) { const id = s.dataset.save; saved.has(id) ? saved.delete(id) : saved.add(id); s.classList.toggle('on'); localStorage.setItem('gak.savedItems', JSON.stringify([...saved])); toast(saved.has(id) ? 'Bookmarked. It\'s saved on this device.' : 'Bookmark cleared.'); return; }
     const c = e.target.closest('.icard'); if (c) select(c.dataset.id);
   });
   $('#igrid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('.icard'); if (c) select(c.dataset.id); } });

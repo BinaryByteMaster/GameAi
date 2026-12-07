@@ -68,6 +68,14 @@ Apple sign-in needs a paid Apple Developer account, and Apple only redirects to 
 
 Set `ALLOW_GUEST=false` when you want everyone to sign in with Google or Apple.
 
+## Design notes
+
+The redesign follows three design guides: conversational UX, "interfaces that feel" and loading states.
+
+- **Ask AI** opens with a welcome turn and suggestion chips for the selected game, confirms the game, champion and topic under the input ("Answering for…"), shows a thinking indicator with real steps while the answer loads, lets you stop an answer (button or Esc), offers follow-up chips after each answer, and recovers from errors step by step: retry first, then example questions, then links to other pages.
+- **Loading:** every page shows a skeleton shaped like its content right away, content fades in with a short stagger, and images fade in when they arrive.
+- **Feel:** ease-out motion at 150–300 ms, warm and brief copy for success, empty and error states, and all animation is switched off when the system asks for reduced motion.
+
 ## Project layout
 
 ```
@@ -99,7 +107,9 @@ All `/api` routes need a signed-in session.
 
 The policy does not allow paywalls on content that uses Riot's assets, so keep the "Pro Access" upgrade free (or remove it) if you publish the site with these images.
 
-**Original art (everyone else).** Activision (Call of Duty), Mojang (Minecraft), Valve (Dota 2), Wube (Factorio) and Coffee Stain (Satisfactory) don't have a policy that clearly covers this kind of site, so those games keep the original art generated in `public/js/art.js`. If you have images you're allowed to use (for example from a publisher's press kit, following its terms), put them in `public/img/` and add an `image` field in `server/data.js`:
+**Factorio (official screenshot).** Wube's [press kit](https://factorio.com/presskit) says "You are welcome to use any of the assets, screenshots, and artwork, that you can find on our website", so the Factorio card uses an official screenshot, credited in the footer.
+
+**Original art (the rest).** Activision (Call of Duty), Valve (Dota 2) and Coffee Stain (Satisfactory) don't have a policy that clearly covers this kind of site, so those games use original artwork generated in `public/js/art.js`. Mojang's [usage guidelines](https://www.minecraft.net/usage-guidelines) let you use screenshots you take yourself (not their official art), as long as the site says "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT." If you add your own Minecraft screenshot, add that line to the footer too. To use any image you have the rights to, put it in `public/img/` and add an `image` field in `server/data.js`:
 
 ```js
 { id: 'minecraft', name: 'Minecraft', image: '/img/games/minecraft.jpg', imagePos: '50% 30%', ... }

@@ -23,7 +23,7 @@ export const games = [
     platforms: ['windows', 'steam'], hue: 32, glyph: 'F', scene: 'factory',
     description: 'Build, automate and scale massive factories with deep logistics and production systems.' },
   { id: 'satisfactory', name: 'Satisfactory', short: 'Satisfactory', genre: 'Automation', studio: 'Coffee Stain Studios', players: '5M+', version: 'v1.0',
-    platforms: ['windows'], hue: 200, glyph: 'S', scene: 'factory',
+    platforms: ['windows'], hue: 200, glyph: 'S', scene: 'alienfactory',
     description: 'A first-person factory builder focused on exploration, resource processing and large-scale production.' },
 ];
 

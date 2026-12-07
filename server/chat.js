@@ -15,7 +15,11 @@ const SYSTEM = `You are GameAkashic AI, "The Ultimate Gaming Intelligence": an e
 League of Legends, Call of Duty, Minecraft, Valorant, Dota 2, Factorio, Satisfactory and other games.
 Give practical, specific advice: builds, item orders, loadouts, counters, farm designs, strategy and patch analysis.
 Be concise and well structured. Use short Markdown headings, numbered item orders and bullet points.
-If you are unsure whether something changed in a recent patch, say so plainly rather than guessing.`;
+If you are unsure whether something changed in a recent patch, say so plainly rather than guessing.
+Voice: friendly, upbeat and direct, like a skilled teammate. Lead with the answer in one or two sentences, then the details.
+If a question isn't about games, say briefly that you focus on gaming and suggest a gaming question you can help with.
+If a question is unclear, answer the most likely reading and ask one short clarifying question at the end.
+You are an AI assistant. If someone sincerely asks whether you are human, say that you are an AI.`;
 
 // Chat history per signed-in user (in memory; use a database in production).
 const histories = new Map();
@@ -36,8 +40,8 @@ function demoAnswer(q, ctx) {
     return { text: 'Here is an optimized Ahri build for Patch 14.23 focused on high burst, lane control and team carry potential.', card: 'ahri' };
   }
   return {
-    text: `**Demo mode** – connect a Claude API key to get real answers.\n\nYou asked about **${ctx.game || 'your game'}**${ctx.topic ? ` (${ctx.topic})` : ''}: "${q}".\n\n` +
-      '1. Set `ANTHROPIC_API_KEY` in your `.env` file.\n2. Restart the server.\n3. Ask again and GameAkashic AI will answer with live analysis.',
+    text: `Good question! I'm running in **demo mode** right now, so I can't give you a live answer about ${ctx.game || 'your game'} yet.\n\n` +
+      'To switch me on, whoever runs this site needs to:\n1. Add a Claude API key as `ANTHROPIC_API_KEY` in the `.env` file.\n2. Restart the server.\n\nUntil then, try **Best Ahri build for Patch 14.23** to see what a full answer looks like.',
   };
 }
 
@@ -61,6 +65,7 @@ export async function handleChat(req, res) {
   const anthropic = getClient();
   if (!anthropic) {
     const demo = demoAnswer(q, context);
+    await new Promise((r) => setTimeout(r, 1200)); // lets the thinking indicator show, like a real answer
     for (const word of demo.text.split(/(\s+)/)) { send('text', word); await new Promise((r) => setTimeout(r, 12)); }
     if (demo.card) send('card', ahriBuild);
     send('sources', demo.card ? ahriBuild.sources : []);
@@ -108,7 +113,7 @@ export async function handleChat(req, res) {
     send('done', { model: final.model });
   } catch (e) {
     console.error('[chat] Claude API error:', e.status || '', e.message);
-    send('error', { message: e.status === 401 ? 'The Claude API key was rejected. Check ANTHROPIC_API_KEY.' : 'The AI service is unavailable right now. Please try again.' });
+    send('error', { code: e.status === 401 ? 'auth' : 'server' });
   }
   res.end();
 }

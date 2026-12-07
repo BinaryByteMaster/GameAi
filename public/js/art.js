@@ -49,30 +49,72 @@ const SCENES = {
     <circle cx="315" cy="105" r="26" fill="${hsl(25, 50, 72)}"/><path d="M290 95c10-25 45-30 55-5-15-8-35-8-55 5z" fill="${hsl(h + 30, 70, 40)}"/>
     <circle cx="305" cy="106" r="2.5" fill="${hsl(195, 100, 70)}"/><circle cx="325" cy="106" r="2.5" fill="${hsl(195, 100, 70)}"/>
     <path d="M300 60l-8-26 18 20zM340 60l12-24-4 28z" fill="${hsl(h + 30, 70, 45)}"/>`,
-  soldier: (h) => `${stars(10, h)}<path d="M0 200h400v40H0z" fill="#070d1a"/>
-    <path d="M60 60l40 6-30 4zM320 40l40 5-30 5z" fill="#0b1324"/>
-    <path d="M200 240c-5-50 10-90 50-110 30-15 70-10 90 10 25 25 25 70 20 100z" fill="#1d2633"/>
-    <ellipse cx="290" cy="105" rx="36" ry="40" fill="#2a3442"/><path d="M262 92h56v20h-56z" fill="#0c1118"/>
-    <circle cx="278" cy="102" r="7" fill="${hsl(h, 90, 60, .9)}"/><circle cx="302" cy="102" r="7" fill="${hsl(h, 90, 60, .9)}"/>
-    <path d="M268 120c8 10 36 10 44 0v14c-10 8-34 8-44 0z" fill="#d8dee6" opacity=".8"/>
-    <path d="M150 170h160l10 10H160z" fill="#111821"/><path d="M140 168h40v18h-40z" fill="#0d131b"/>`,
+  soldier: (h) => `<rect width="400" height="240" fill="url(#cod_haze)"/>
+    <defs><linearGradient id="cod_haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a44"/><stop offset=".55" stop-color="#3b4a5e"/><stop offset=".8" stop-color="#c46a2a"/><stop offset="1" stop-color="#2a1a12"/></linearGradient>
+    <radialGradient id="cod_glow" cx=".25" cy=".75" r=".5"><stop offset="0" stop-color="#ff9a3a" stop-opacity=".7"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="240" fill="url(#cod_glow)"/>
+    <g fill="#0e1520" opacity=".95"><path d="M0 200V160h18v-20h14v28h10v-40h22v30h12v-12h16v36h14v-50h8l6-10 6 10v50h16v-24h20v34h12V150h18v50z"/></g>
+    <g fill="#1d2735" opacity=".8"><ellipse cx="70" cy="150" rx="60" ry="22"/><ellipse cx="110" cy="128" rx="40" ry="20"/><ellipse cx="60" cy="118" rx="30" ry="16"/></g>
+    <g fill="#0b111a"><path d="M40 52h46l8-4h22v4l-22 6H86l-6 6H60l4-6H40z"/><path d="M58 46h50" stroke="#0b111a" stroke-width="2"/><path d="M118 44l2 14" stroke="#0b111a" stroke-width="2"/>
+      <path d="M150 30h34l6-3h16v3l-16 4h-12l-4 4h-14l3-4h-13z" opacity=".8"/><path d="M162 26h38" stroke="#0b111a" stroke-width="1.5"/></g>
+    <path d="M200 240c-4-44 12-80 52-96 14-6 30-8 44-6 34 6 56 34 60 102z" fill="#283444"/>
+    <path d="M230 160l40-8 30 6 24 24-90 10z" fill="#1d2633"/>
+    <path d="M300 168l26 8 6 64h-22z" fill="#1a222d"/>
+    <path d="M252 96c0-26 18-42 42-42s42 16 42 42v14h-84z" fill="#3a4656"/>
+    <path d="M246 104h96v8h-96z" fill="#2a3442"/>
+    <path d="M256 112h76v34c-8 14-22 22-38 22s-30-8-38-22z" fill="#1b232e"/>
+    <path d="M262 118h64v14h-64z" fill="#0a0f16"/><circle cx="280" cy="125" r="6" fill="${hsl(h - 170, 95, 60)}" opacity=".9"/><circle cx="308" cy="125" r="6" fill="${hsl(h - 170, 95, 60)}" opacity=".9"/>
+    <path d="M266 140h56l-6 16h-44z" fill="#d9dee6" opacity=".25"/>
+    <path d="M150 196l150-44 8 10-150 46z" fill="#121922"/><path d="M196 190l18-6 4 18-18 6z" fill="#0c1218"/><path d="M286 156l30-8 2 8-30 8z" fill="#222c38"/>
+    <g fill="#ffb060" opacity=".7"><circle cx="60" cy="210" r="1.5"/><circle cx="120" cy="190" r="1"/><circle cx="90" cy="176" r="1.2"/><circle cx="170" cy="214" r="1"/></g>`,
+  blocks: (h) => `<defs><linearGradient id="mc_sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7fd8"/><stop offset="1" stop-color="#9fd0ff"/></linearGradient></defs>
+    <rect width="400" height="240" fill="url(#mc_sky)"/>
+    <rect x="300" y="22" width="34" height="34" fill="#fff3b0"/><rect x="306" y="28" width="22" height="22" fill="#ffe46a"/>
+    <g fill="#fff" opacity=".9"><rect x="30" y="30" width="60" height="12"/><rect x="42" y="22" width="30" height="10"/><rect x="170" y="44" width="70" height="12"/><rect x="186" y="36" width="34" height="10"/></g>
+    <g>${Array.from({ length: 20 }, (_, i) => { const y = 150 + [0, 10, 10, 20, 0, -10, -10, 0, 10, 20, 20, 10, 0, 0, 10, 0, -10, 0, 10, 10][i]; return `<rect x="${i * 20}" y="${y}" width="20" height="${240 - y}" fill="#7a5230"/><rect x="${i * 20}" y="${y}" width="20" height="6" fill="#5dbb3a"/><rect x="${i * 20}" y="${y + 6}" width="20" height="3" fill="#4a9a2c"/><rect x="${i * 20 + 4}" y="${y + 30}" width="6" height="6" fill="#6a4524"/><rect x="${i * 20}" y="${y + 50}" width="20" height="${Math.max(0, 190 - y)}" fill="#7d7d7d"/><rect x="${i * 20 + 8}" y="${y + 64}" width="6" height="6" fill="#5f5f5f"/>`; }).join('')}</g>
+    <rect x="58" y="96" width="12" height="54" fill="#6b4a2a"/><rect x="34" y="60" width="60" height="40" fill="#3f8f2a"/><rect x="44" y="50" width="40" height="12" fill="#4fa534"/><rect x="40" y="70" width="10" height="10" fill="#2f7020"/><rect x="74" y="84" width="10" height="10" fill="#2f7020"/>
+    <rect x="368" y="104" width="10" height="42" fill="#6b4a2a"/><rect x="348" y="76" width="50" height="32" fill="#3f8f2a"/><rect x="358" y="68" width="30" height="10" fill="#4fa534"/>
+    <g transform="translate(232 70)">
+      <rect x="10" y="0" width="40" height="40" fill="#d8a77a"/><rect x="8" y="-4" width="44" height="14" fill="#8a8f98"/><rect x="8" y="-4" width="44" height="4" fill="#a6abb4"/>
+      <rect x="16" y="18" width="8" height="6" fill="#fff"/><rect x="20" y="18" width="4" height="6" fill="#3a2a8a"/><rect x="36" y="18" width="8" height="6" fill="#fff"/><rect x="40" y="18" width="4" height="6" fill="#3a2a8a"/><rect x="22" y="30" width="16" height="4" fill="#8a5a3a"/>
+      <rect x="8" y="40" width="44" height="46" fill="#e2762a"/><rect x="8" y="58" width="44" height="6" fill="#5a3a20"/><rect x="26" y="58" width="8" height="6" fill="#d9b04a"/>
+      <rect x="-8" y="40" width="16" height="44" fill="#c9631f"/><rect x="52" y="40" width="16" height="40" fill="#c9631f"/><rect x="-8" y="78" width="16" height="10" fill="#d8a77a"/>
+      <rect x="10" y="86" width="20" height="44" fill="#4a5060"/><rect x="30" y="86" width="20" height="44" fill="#3e4452"/><rect x="10" y="122" width="40" height="10" fill="#2a2a30"/>
+      <g transform="translate(64 30) rotate(30)"><rect x="0" y="0" width="6" height="56" fill="#7a5230"/><rect x="-14" y="-6" width="34" height="8" fill="#9ad8e6"/><rect x="-14" y="-6" width="8" height="14" fill="#9ad8e6"/><rect x="12" y="-6" width="8" height="14" fill="#9ad8e6"/></g>
+    </g>`,
+  warrior: (h) => `<defs><linearGradient id="dt_sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0a10"/><stop offset=".6" stop-color="#7a1a12"/><stop offset="1" stop-color="#ff6a1a"/></linearGradient>
+    <radialGradient id="dt_glow" cx=".72" cy=".55" r=".45"><stop offset="0" stop-color="#ffb04a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="240" fill="url(#dt_sky)"/><rect width="400" height="240" fill="url(#dt_glow)"/>
+    <path d="M0 190l40-50 30 20 40-60 34 50 30-24 40 40 30-30 40 34 50-40 46 40v70H0z" fill="#1a0806"/>
+    <path d="M0 210c40-6 70 6 110 0s70-10 110-2 90 8 180-4v36H0z" fill="#ff7a1a" opacity=".85"/><path d="M0 222c60-4 120 6 200 0s140-4 200 0v18H0z" fill="#ffc04a" opacity=".6"/>
+    <g fill="#ffcf6a">${Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 73) % 400}" cy="${40 + ((i * 47) % 150)}" r="${(i % 3) * 0.6 + 0.6}" opacity="${0.4 + (i % 4) / 6}"/>`).join('')}</g>
+    <path d="M196 240c-6-50 10-92 54-108 20-8 44-8 64 0 42 16 56 58 50 108z" fill="#2a1210"/>
+    <path d="M214 150l-26-14 6 22zM346 150l26-14-6 22z" fill="#5a2a1a"/><path d="M200 140c14-6 30-4 40 6l-30 20zM360 140c-14-6-30-4-40 6l30 20z" fill="#7a3a22"/>
+    <path d="M246 66c-14-24-8-46 6-58-2 18 4 30 16 38zM314 66c14-24 8-46-6-58 2 18-4 30-16 38z" fill="#d8c8a8"/>
+    <ellipse cx="280" cy="96" rx="34" ry="38" fill="#8a2a1a"/><path d="M248 86c10-24 54-28 64 0v10h-64z" fill="#3a1410"/>
+    <path d="M258 96l14 4M302 96l-14 4" stroke="#ffd34a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M254 112c8 22 44 22 52 0v20c-10 16-42 16-52 0z" fill="#2a0e0a"/><path d="M262 118l4 10 4-10 4 10 4-10 4 10 4-10 4 10 4-10" stroke="#e8d8b8" stroke-width="2" fill="none"/>
+    <path d="M120 230L236 92" stroke="#3a2416" stroke-width="7" stroke-linecap="round"/>
+    <path d="M212 76c26-10 50 2 56 26-14-10-32-10-46 0-6-10-10-18-10-26z" fill="#c8ccd4"/><path d="M212 76c-6 20-2 40 10 52 4-12 10-20 22-24-18-4-28-14-32-28z" fill="#9aa0aa"/>`,
+  alienfactory: (h) => `<defs><linearGradient id="sf_sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1d4a"/><stop offset=".7" stop-color="#2a6aa8"/><stop offset="1" stop-color="#7ec8e8"/></linearGradient>
+    <radialGradient id="sf_planet" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".6" stop-color="#d87a4a"/><stop offset="1" stop-color="#7a2e3a"/></radialGradient></defs>
+    <rect width="400" height="240" fill="url(#sf_sky)"/>${stars(18, 210)}
+    <circle cx="300" cy="62" r="42" fill="url(#sf_planet)"/><ellipse cx="300" cy="64" rx="74" ry="12" fill="none" stroke="#ffe0b0" stroke-width="3" opacity=".75" transform="rotate(-14 300 64)"/>
+    <path d="M0 180l30-30 24 16 30-40 26 30 20-14 30 26 40-36 30 30 40-44 40 40 40-24 50 30v76H0z" fill="#1d3f6a"/>
+    <g fill="#0e2a44">${Array.from({ length: 14 }, (_, i) => `<path d="M${i * 30 + 6} 200l8-30 8 30z"/>`).join('')}</g>
+    <path d="M150 200V70h22v-14h16v14h22v130z" fill="#8a96a8"/><path d="M150 70h60v10h-60z" fill="#ff9a2a"/><path d="M156 90h48v6h-48zM156 110h48v6h-48zM156 130h48v6h-48z" fill="#5a6678"/>
+    <rect x="170" y="150" width="20" height="50" fill="#2a3444"/><path d="M174 40h12v16h-12z" fill="#5a6678"/><circle cx="180" cy="36" r="5" fill="#ffd34a"/>
+    <path d="M60 200V140h60v60z" fill="#a6b0bf"/><path d="M60 140h60l-8-12H68z" fill="#ff9a2a"/><rect x="74" y="160" width="32" height="40" fill="#3a4456"/>
+    <path d="M250 200v-48h70v48z" fill="#97a2b2"/><path d="M262 152v-26h12v26zM294 152v-36h12v36z" fill="#7a8698"/><path d="M262 120h12M294 110h12" stroke="#ff9a2a" stroke-width="4"/>
+    <path d="M0 214h400" stroke="#2a3444" stroke-width="10"/><path d="M0 214h400" stroke="#ffb04a" stroke-width="2" stroke-dasharray="10 8"/>
+    <path d="M120 176h30M210 176h40" stroke="#2a3444" stroke-width="8"/><path d="M120 176h30M210 176h40" stroke="#7ce6ff" stroke-width="1.5" stroke-dasharray="6 6"/>`,
   rifle: (h) => `<path d="M40 130h230l20-10h70v20h-60l-10 14H200l-20 40h-30l15-40H40z" fill="#1c2531" stroke="${hsl(h, 80, 60, .6)}"/>
     <path d="M120 112h70v14h-70z" fill="#2c3846"/><path d="M60 136h80" stroke="${hsl(h, 90, 65, .8)}" stroke-width="2"/>`,
-  blocks: (h) => `${Array.from({ length: 10 }, (_, i) => `<rect x="${i * 40}" y="${170 + (i % 3) * 10}" width="40" height="80" fill="${hsl(110, 45, 30 - (i % 2) * 5)}"/><rect x="${i * 40}" y="${170 + (i % 3) * 10}" width="40" height="12" fill="${hsl(105, 55, 45)}"/>`).join('')}
-    <rect x="60" y="80" width="40" height="40" fill="${hsl(28, 40, 35)}"/><rect x="40" y="40" width="80" height="45" fill="${hsl(115, 50, 35)}"/>
-    <rect x="270" y="70" width="60" height="60" fill="${hsl(25, 50, 60)}"/><rect x="270" y="70" width="60" height="22" fill="${hsl(25, 40, 25)}"/>
-    <rect x="282" y="98" width="10" height="8" fill="#1d4fd6"/><rect x="308" y="98" width="10" height="8" fill="#1d4fd6"/>
-    <rect x="262" y="130" width="76" height="70" fill="${hsl(190, 60, 45)}"/><rect x="270" y="200" width="28" height="40" fill="#3540a8"/><rect x="302" y="200" width="28" height="40" fill="#3540a8"/>`,
   agent: (h) => `${stars(20, h)}${mountains(h - 140)}
     <path d="M220 240c0-60 20-100 70-110 45 10 70 50 70 110z" fill="#24324a"/>
     <circle cx="290" cy="100" r="30" fill="${hsl(25, 40, 75)}"/>
     <path d="M255 95c0-35 70-45 72 0 10-10 15-35-5-50-20-14-55-10-65 10-8 14-6 30-2 40z" fill="#dfe6ef"/>
     <path d="M320 60l30-20-20 30z" fill="#dfe6ef"/>`,
-  warrior: (h) => `${stars(10, h)}<rect width="400" height="240" fill="${hsl(10, 80, 30, .35)}"/>
-    <path d="M0 240l50-60 40 20 50-50 60 40 60-30 60 30 80-40v90z" fill="#1a0b0b"/>
-    <path d="M210 240c-10-60 10-110 70-120 60 10 80 60 70 120z" fill="#3b1a1a"/><circle cx="280" cy="95" r="30" fill="#8b3a2a"/>
-    <path d="M250 85c10-30 50-35 62 0-20-10-42-10-62 0z" fill="#1d0d0d"/><circle cx="270" cy="96" r="3" fill="#ffcf5a"/><circle cx="292" cy="96" r="3" fill="#ffcf5a"/>
-    <path d="M255 115c10 20 40 20 50 0v25c-15 15-35 15-50 0z" fill="#1d0d0d"/>`,
   factory: (h) => `<rect width="400" height="240" fill="${hsl(h, 40, 12)}"/>
     ${Array.from({ length: 6 }, (_, i) => `<rect x="${20 + i * 65}" y="${90 + (i % 2) * 20}" width="50" height="${110 - (i % 2) * 20}" fill="${hsl(h, 25, 18)}" stroke="${hsl(h, 80, 55, .5)}"/><rect x="${32 + i * 65}" y="${60 + (i % 2) * 20}" width="10" height="32" fill="${hsl(h, 20, 22)}"/>`).join('')}
     <path d="M0 210c80-30 160 30 240 0s120-20 160-10" stroke="${hsl(42, 95, 55)}" stroke-width="10" fill="none"/>
@@ -85,7 +127,7 @@ export function scene(kind, hue = 220, opts = {}) {
   const g = id('sc');
   const art = `<svg class="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky(hue, g)}${opts.image && opts.overlay ? stars(30, hue) : (SCENES[kind] || SCENES.mage)(hue)}</svg>`;
   if (!opts.image) return art;
-  return `${art}<img src="${opts.image}" alt="" class="scene-img ${opts.overlay ? 'overlay' : ''}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${opts.pos || '50% 30%'}" onerror="this.remove()">`;
+  return `${art}<img src="${opts.image}" alt="" class="scene-img ${opts.overlay ? 'overlay' : ''}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${opts.pos || '50% 30%'}" onload="this.classList.add('loaded')" onerror="this.remove()">`;
 }
 
 // ---------- Item icons ----------
@@ -130,7 +172,7 @@ const GLYPH = {
 
 export function itemIcon(item, size = 56) {
   if (item?.image) {
-    return `<span class="itemicon-wrap" style="width:${size}px;height:${size}px">${itemIcon({ ...item, image: null }, size)}<img class="itemicon real" src="${item.image}" width="${size}" height="${size}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+    return `<span class="itemicon-wrap" style="width:${size}px;height:${size}px">${itemIcon({ ...item, image: null }, size)}<img class="itemicon real" src="${item.image}" width="${size}" height="${size}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('loaded')" onerror="this.remove()"></span>`;
   }
   const h = item?.hue ?? 220;
   const g = id('ii');
