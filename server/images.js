@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 // Real game images from sources the publisher allows fan projects to use.
 //
 // League of Legends and Valorant are Riot Games titles. Riot's "Legal Jibber
@@ -66,6 +68,24 @@ export function applyImages(data) {
     for (const b of list) if (b.scene === 'mage') Object.assign(b, { image: championSplash('Ahri'), imagePos: '70% 20%' });
   }
   data.ahriBuild.portrait = championTile('Ahri');
+  applyPreviewImages(data);
+}
+
+// Local preview only: if public/img/preview/<game id>.jpg exists (images you
+// supply yourself, kept out of git), use it for that game's cards. Replace them
+// with licensed images before putting the site online.
+const PREVIEW_DIR = fileURLToPath(new URL('../public/img/preview/', import.meta.url));
+export function applyPreviewImages(data) {
+  const has = (id) => existsSync(PREVIEW_DIR + id + '.jpg');
+  const byId = {};
+  for (const g of data.games) {
+    if (!has(g.id)) continue;
+    byId[g.id] = '/img/preview/' + g.id + '.jpg';
+    Object.assign(g, { image: byId[g.id], imagePos: '50% 35%', imageMode: undefined });
+  }
+  for (const list of [data.trendingBuilds, data.savedBuilds, data.recommendations]) {
+    for (const b of list) if (byId[b.game]) Object.assign(b, { image: byId[b.game], imagePos: '50% 35%' });
+  }
 }
 
 // Use the newest Data Dragon version when the server can reach it.
