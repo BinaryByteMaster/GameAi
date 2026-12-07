@@ -55,6 +55,10 @@
   <script type="module">
     import { icon } from '/js/icons.js';
     const $ = (s) => document.querySelector(s);
+    // Local preview only: Kat's own art strip from the sign-in mockup (public/img/preview is not in git).
+    const strip = new Image();
+    strip.onload = () => $('.auth-strip').classList.add('photo');
+    strip.src = '/img/preview/login-strip.jpg';
     document.querySelectorAll('.ic[data-i]').forEach((el) => { el.outerHTML = icon(el.dataset.i); });
     $('#feats').innerHTML = [['gamepad', 'Game Insights', 'Meta, builds, and playstyle analysis'], ['layers', 'Build Optimizer', 'Create and refine the best builds'], ['bars', 'Game Hub', 'Games, data, items and guides']]
       .map(([i, t, d]) => `<li><span class="fi">${icon(i)}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('');
