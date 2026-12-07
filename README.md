@@ -32,7 +32,7 @@ Without a Supabase project, the sign-in page offers a **development sign-in** (`
 
 ## Sign-in (Supabase)
 
-1. Create a Supabase project. In **Authentication > Providers**, turn on Email, Google, Discord and Apple as you need them.
+1. The project **GameAkashic AI** (`fknmvbcnrgznqnxcdhvw`, Singapore, free plan) already has the tables, privacy rules and sample data. In **Authentication > Providers**, turn on Email, Google, Discord and Apple as you need them.
 2. Add `http://localhost:3000/login` to the allowed redirect URLs.
 3. In `.env`, set `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Set `DEV_LOGIN=false`.
 4. To keep data in Supabase Postgres, set `DATABASE_URL` to the project's connection string. Migrations run on start.
