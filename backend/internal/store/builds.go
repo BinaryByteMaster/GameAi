@@ -1,0 +1,439 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+type Profile struct {
+	ID          uuid.UUID       `json:"id"`
+	DisplayName string          `json:"display_name"`
+	AvatarURL   *string         `json:"avatar_url"`
+	Bio         *string         `json:"bio"`
+	Preferences json.RawMessage `json:"preferences"`
+	IsPublic    bool            `json:"is_public"`
+	CreatedAt   time.Time       `json:"created_at"`
+}
+
+// EnsureProfile creates the profile row the first time a verified user calls the API.
+func (s *Store) EnsureProfile(ctx context.Context, id uuid.UUID, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = "Gamer"
+	}
+	if len([]rune(name)) > 40 {
+		name = string([]rune(name)[:40])
+	}
+	_, err := s.DB.Exec(ctx, `INSERT INTO profiles (id, display_name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`, id, name)
+	return err
+}
+
+func (s *Store) GetProfile(ctx context.Context, id uuid.UUID) (Profile, error) {
+	var p Profile
+	err := s.DB.QueryRow(ctx, `SELECT id, display_name, avatar_url, bio, preferences, is_public, created_at FROM profiles WHERE id = $1`, id).
+		Scan(&p.ID, &p.DisplayName, &p.AvatarURL, &p.Bio, &p.Preferences, &p.IsPublic, &p.CreatedAt)
+	return p, notFound(err)
+}
+
+type ProfilePatch struct {
+	DisplayName *string          `json:"display_name"`
+	Bio         *string          `json:"bio"`
+	IsPublic    *bool            `json:"is_public"`
+	Preferences *json.RawMessage `json:"preferences"`
+}
+
+func (s *Store) UpdateProfile(ctx context.Context, id uuid.UUID, p ProfilePatch) (Profile, error) {
+	_, err := s.DB.Exec(ctx, `UPDATE profiles SET
+	  display_name = COALESCE($2, display_name), bio = COALESCE($3, bio), is_public = COALESCE($4, is_public),
+	  preferences = COALESCE($5, preferences), updated_at = now() WHERE id = $1`,
+		id, p.DisplayName, p.Bio, p.IsPublic, p.Preferences)
+	if err != nil {
+		return Profile{}, err
+	}
+	return s.GetProfile(ctx, id)
+}
+
+type BuildItem struct {
+	Position int        `json:"position"`
+	ItemID   *uuid.UUID `json:"item_id"`
+	Name     string     `json:"name"`
+}
+
+type Build struct {
+	ID          uuid.UUID       `json:"id"`
+	Title       string          `json:"title"`
+	Description *string         `json:"description"`
+	Game        BuildGame       `json:"game"`
+	Character   *string         `json:"character"`
+	Visibility  string          `json:"visibility"`
+	Version     int             `json:"version"`
+	Patch       *string         `json:"patch"`
+	IsStale     bool            `json:"is_stale"`
+	Items       []BuildItem     `json:"items"`
+	Assumptions json.RawMessage `json:"assumptions"`
+	Owner       BuildOwner      `json:"owner"`
+	IsOwner     bool            `json:"is_owner"`
+	ForkedFrom  *uuid.UUID      `json:"forked_from"`
+	PublishedAt *time.Time      `json:"published_at"`
+	CreatedAt   time.Time       `json:"created_at"`
+	UpdatedAt   time.Time       `json:"updated_at"`
+}
+
+type BuildGame struct {
+	ID   uuid.UUID `json:"id"`
+	Slug string    `json:"slug"`
+	Name string    `json:"name"`
+}
+
+type BuildOwner struct {
+	ID          uuid.UUID `json:"id"`
+	DisplayName string    `json:"display_name"`
+}
+
+const buildSelect = `SELECT b.id, b.title, b.description, g.id, g.slug, g.name,
+  (SELECT cv.name FROM character_versions cv WHERE cv.character_id = b.character_id ORDER BY cv.collected_at DESC LIMIT 1),
+  b.visibility, b.current_version, v.patch,
+  (v.patch IS NOT NULL AND cur.version IS NOT NULL AND v.patch <> cur.version),
+  v.assumptions, p.id, p.display_name, b.forked_from, b.published_at, b.created_at, b.updated_at, v.id
+  FROM builds b
+  JOIN games g ON g.id = b.game_id
+  JOIN profiles p ON p.id = b.owner_id
+  JOIN build_versions v ON v.build_id = b.id AND v.version = b.current_version
+  LEFT JOIN game_versions cur ON cur.game_id = b.game_id AND cur.is_current`
+
+func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID) ([]Build, error) {
+	defer rows.Close()
+	var out []Build
+	var versionIDs []uuid.UUID
+	for rows.Next() {
+		var b Build
+		var vid uuid.UUID
+		if err := rows.Scan(&b.ID, &b.Title, &b.Description, &b.Game.ID, &b.Game.Slug, &b.Game.Name, &b.Character,
+			&b.Visibility, &b.Version, &b.Patch, &b.IsStale, &b.Assumptions, &b.Owner.ID, &b.Owner.DisplayName,
+			&b.ForkedFrom, &b.PublishedAt, &b.CreatedAt, &b.UpdatedAt, &vid); err != nil {
+			return nil, err
+		}
+		b.IsOwner = viewer != uuid.Nil && viewer == b.Owner.ID
+		b.Items = []BuildItem{}
+		out = append(out, b)
+		versionIDs = append(versionIDs, vid)
+	}
+	if err := rows.Err(); err != nil || len(out) == 0 {
+		return out, err
+	}
+	idx := map[uuid.UUID]int{}
+	for i, v := range versionIDs {
+		idx[v] = i
+	}
+	irows, err := s.DB.Query(ctx, `SELECT build_version_id, position, item_id, item_name FROM build_items
+	  WHERE build_version_id = ANY($1) ORDER BY build_version_id, position`, versionIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer irows.Close()
+	for irows.Next() {
+		var vid uuid.UUID
+		var it BuildItem
+		if err := irows.Scan(&vid, &it.Position, &it.ItemID, &it.Name); err != nil {
+			return nil, err
+		}
+		out[idx[vid]].Items = append(out[idx[vid]].Items, it)
+	}
+	return out, irows.Err()
+}
+
+// GetBuild returns a build the viewer may see: their own, or a public one.
+func (s *Store) GetBuild(ctx context.Context, id, viewer uuid.UUID) (Build, error) {
+	rows, err := s.DB.Query(ctx, buildSelect+` WHERE b.id = $1 AND (b.visibility = 'public' OR b.owner_id = $2)`, id, viewer)
+	if err != nil {
+		return Build{}, err
+	}
+	list, err := s.scanBuilds(ctx, rows, viewer)
+	if err != nil {
+		return Build{}, err
+	}
+	if len(list) == 0 {
+		return Build{}, ErrNotFound
+	}
+	return list[0], nil
+}
+
+func (s *Store) ListPublicBuilds(ctx context.Context, viewer uuid.UUID, game, q string, limit, offset int) ([]Build, int, error) {
+	where := ` WHERE b.visibility = 'public' AND ($1 = '' OR g.slug = $1) AND ($2 = '' OR b.title ILIKE $3)`
+	var total int
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM builds b JOIN games g ON g.id = b.game_id`+where, game, q, like(q)).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.DB.Query(ctx, buildSelect+where+` ORDER BY b.published_at DESC NULLS LAST LIMIT $4 OFFSET $5`, game, q, like(q), limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	list, err := s.scanBuilds(ctx, rows, viewer)
+	return list, total, err
+}
+
+func (s *Store) ListMyBuilds(ctx context.Context, owner uuid.UUID, limit, offset int) ([]Build, int, error) {
+	var total int
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM builds WHERE owner_id = $1`, owner).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.DB.Query(ctx, buildSelect+` WHERE b.owner_id = $1 ORDER BY b.updated_at DESC LIMIT $2 OFFSET $3`, owner, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	list, err := s.scanBuilds(ctx, rows, owner)
+	return list, total, err
+}
+
+type BuildInput struct {
+	Game        string          `json:"game"`
+	Character   *string         `json:"character"`
+	Title       *string         `json:"title"`
+	Description *string         `json:"description"`
+	Items       *[]string       `json:"items"`
+	Assumptions json.RawMessage `json:"assumptions"`
+}
+
+// resolveItems checks each item name against the game's current item data.
+// Games without item data accept no items (no fake support).
+func resolveItems(ctx context.Context, tx pgx.Tx, gameID uuid.UUID, names []string) ([]BuildItem, error) {
+	if len(names) > 6 {
+		return nil, fmt.Errorf("%w: a build has at most 6 items", ErrInvalid)
+	}
+	out := make([]BuildItem, 0, len(names))
+	for i, n := range names {
+		n = strings.TrimSpace(n)
+		var id uuid.UUID
+		var name string
+		err := tx.QueryRow(ctx, `SELECT gi.id, iv.name FROM item_versions iv
+		  JOIN game_items gi ON gi.id = iv.item_id
+		  JOIN game_versions gv ON gv.id = iv.game_version_id AND gv.is_current
+		  WHERE gi.game_id = $1 AND lower(iv.name) = lower($2)`, gameID, n).Scan(&id, &name)
+		if err != nil {
+			if err == pgx.ErrNoRows {
+				return nil, fmt.Errorf("%w: unknown item %q for this game's current patch", ErrInvalid, n)
+			}
+			return nil, err
+		}
+		out = append(out, BuildItem{Position: i, ItemID: &id, Name: name})
+	}
+	return out, nil
+}
+
+func writeVersion(ctx context.Context, tx pgx.Tx, buildID, gameID uuid.UUID, version int, items []BuildItem, assumptions json.RawMessage) error {
+	if len(assumptions) == 0 || string(assumptions) == "null" {
+		assumptions = json.RawMessage(`{}`)
+	}
+	var vid uuid.UUID
+	err := tx.QueryRow(ctx, `INSERT INTO build_versions (build_id, version, game_version_id, patch, assumptions)
+	  SELECT $1, $2, gv.id, gv.version, $4 FROM (SELECT 1) x
+	  LEFT JOIN game_versions gv ON gv.game_id = $3 AND gv.is_current RETURNING id`,
+		buildID, version, gameID, assumptions).Scan(&vid)
+	if err != nil {
+		return err
+	}
+	for _, it := range items {
+		if _, err := tx.Exec(ctx, `INSERT INTO build_items (build_version_id, position, item_id, item_name) VALUES ($1, $2, $3, $4)`,
+			vid, it.Position, it.ItemID, it.Name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validTitle(t *string) (string, error) {
+	if t == nil {
+		return "", fmt.Errorf("%w: title is required", ErrInvalid)
+	}
+	v := strings.TrimSpace(*t)
+	if v == "" || len([]rune(v)) > 80 {
+		return "", fmt.Errorf("%w: title must be 1 to 80 characters", ErrInvalid)
+	}
+	return v, nil
+}
+
+func (s *Store) CreateBuild(ctx context.Context, owner uuid.UUID, in BuildInput) (uuid.UUID, error) {
+	title, err := validTitle(in.Title)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if in.Description != nil && len([]rune(*in.Description)) > 2000 {
+		return uuid.Nil, fmt.Errorf("%w: description is too long", ErrInvalid)
+	}
+	game, err := s.GetGame(ctx, in.Game)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("%w: unknown game", ErrInvalid)
+	}
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	var charID *uuid.UUID
+	if in.Character != nil && strings.TrimSpace(*in.Character) != "" {
+		var id uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT c.id FROM characters c JOIN character_versions cv ON cv.character_id = c.id
+		  JOIN game_versions gv ON gv.id = cv.game_version_id AND gv.is_current
+		  WHERE c.game_id = $1 AND lower(cv.name) = lower($2)`, game.ID, strings.TrimSpace(*in.Character)).Scan(&id)
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("%w: unknown character for this game", ErrInvalid)
+		}
+		charID = &id
+	}
+	var names []string
+	if in.Items != nil {
+		names = *in.Items
+	}
+	items, err := resolveItems(ctx, tx, game.ID, names)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	var id uuid.UUID
+	if err := tx.QueryRow(ctx, `INSERT INTO builds (owner_id, game_id, character_id, title, description) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+		owner, game.ID, charID, title, in.Description).Scan(&id); err != nil {
+		return uuid.Nil, err
+	}
+	if err := writeVersion(ctx, tx, id, game.ID, 1, items, in.Assumptions); err != nil {
+		return uuid.Nil, err
+	}
+	return id, tx.Commit(ctx)
+}
+
+// ownedForUpdate locks the build if the user owns it. Someone else's build is
+// reported as not found when private, forbidden when public.
+func ownedForUpdate(ctx context.Context, tx pgx.Tx, id, owner uuid.UUID) (gameID uuid.UUID, version int, err error) {
+	var ownerID uuid.UUID
+	var vis string
+	err = tx.QueryRow(ctx, `SELECT owner_id, game_id, current_version, visibility FROM builds WHERE id = $1 FOR UPDATE`, id).
+		Scan(&ownerID, &gameID, &version, &vis)
+	if err != nil {
+		return uuid.Nil, 0, notFound(err)
+	}
+	if ownerID != owner {
+		if vis == "public" {
+			return uuid.Nil, 0, ErrForbidden
+		}
+		return uuid.Nil, 0, ErrNotFound
+	}
+	return gameID, version, nil
+}
+
+// UpdateBuild edits metadata in place; a change to items or assumptions saves a new immutable version.
+func (s *Store) UpdateBuild(ctx context.Context, id, owner uuid.UUID, in BuildInput) error {
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	gameID, version, err := ownedForUpdate(ctx, tx, id, owner)
+	if err != nil {
+		return err
+	}
+	if in.Title != nil {
+		t, err := validTitle(in.Title)
+		if err != nil {
+			return err
+		}
+		in.Title = &t
+	}
+	if in.Description != nil && len([]rune(*in.Description)) > 2000 {
+		return fmt.Errorf("%w: description is too long", ErrInvalid)
+	}
+	if in.Items != nil || len(in.Assumptions) > 0 {
+		var names []string
+		if in.Items != nil {
+			names = *in.Items
+		} else {
+			if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(bi.item_name ORDER BY bi.position), '{}') FROM build_items bi
+			  JOIN build_versions v ON v.id = bi.build_version_id WHERE v.build_id = $1 AND v.version = $2`, id, version).Scan(&names); err != nil {
+				return err
+			}
+		}
+		items, err := resolveItems(ctx, tx, gameID, names)
+		if err != nil {
+			return err
+		}
+		version++
+		if err := writeVersion(ctx, tx, id, gameID, version, items, in.Assumptions); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE builds SET title = COALESCE($2, title), description = COALESCE($3, description),
+	  current_version = $4, updated_at = now() WHERE id = $1`, id, in.Title, in.Description, version); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Store) DeleteBuild(ctx context.Context, id, owner uuid.UUID) error {
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, _, err := ownedForUpdate(ctx, tx, id, owner); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM builds WHERE id = $1`, id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Store) SetVisibility(ctx context.Context, id, owner uuid.UUID, public bool) error {
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, _, err := ownedForUpdate(ctx, tx, id, owner); err != nil {
+		return err
+	}
+	vis := "private"
+	if public {
+		vis = "public"
+	}
+	if _, err := tx.Exec(ctx, `UPDATE builds SET visibility = $2,
+	  published_at = CASE WHEN $2 = 'public' THEN COALESCE(published_at, now()) ELSE NULL END, updated_at = now() WHERE id = $1`, id, vis); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// DuplicateBuild copies a build the user can see into a new private build they own.
+func (s *Store) DuplicateBuild(ctx context.Context, id, owner uuid.UUID) (uuid.UUID, error) {
+	src, err := s.GetBuild(ctx, id, owner)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	title := src.Title
+	if len([]rune(title)) > 73 {
+		title = string([]rune(title)[:73])
+	}
+	var newID uuid.UUID
+	if err := tx.QueryRow(ctx, `INSERT INTO builds (owner_id, game_id, character_id, title, description, forked_from)
+	  SELECT $2, game_id, character_id, $3, description, id FROM builds WHERE id = $1 RETURNING id`,
+		id, owner, title+" (copy)").Scan(&newID); err != nil {
+		return uuid.Nil, err
+	}
+	if _, err := tx.Exec(ctx, `WITH v AS (INSERT INTO build_versions (build_id, version, game_version_id, patch, assumptions)
+	    SELECT $2, 1, game_version_id, patch, assumptions FROM build_versions WHERE build_id = $1 AND version = $3 RETURNING id)
+	  INSERT INTO build_items (build_version_id, position, item_id, item_name)
+	  SELECT v.id, bi.position, bi.item_id, bi.item_name FROM v, build_items bi
+	  JOIN build_versions sv ON sv.id = bi.build_version_id WHERE sv.build_id = $1 AND sv.version = $3`,
+		id, newID, src.Version); err != nil {
+		return uuid.Nil, err
+	}
+	return newID, tx.Commit(ctx)
+}

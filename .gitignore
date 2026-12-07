@@ -1,6 +1,11 @@
 node_modules/
 .env
+.env.local
 *.p8
 .DS_Store
-public/img/preview/
+**/img/preview/
 data/
+.next/
+frontend/next-env.d.ts
+backend/bin/
+*.tsbuildinfo

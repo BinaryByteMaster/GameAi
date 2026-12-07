@@ -1,0 +1,312 @@
+package api_test
+
+// Integration tests against a real Postgres. Set TEST_DATABASE_URL to run them;
+// the schema of that database is dropped and recreated.
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+
+	"github.com/binarybytemaster/gameai/backend/internal/ai"
+	"github.com/binarybytemaster/gameai/backend/internal/api"
+	"github.com/binarybytemaster/gameai/backend/internal/auth"
+	"github.com/binarybytemaster/gameai/backend/internal/config"
+	"github.com/binarybytemaster/gameai/backend/internal/store"
+)
+
+const secret = "test-secret-test-secret-test-secret-123"
+
+type env struct {
+	t   *testing.T
+	srv *httptest.Server
+	v   *auth.Verifier
+}
+
+func setup(t *testing.T) *env {
+	t.Helper()
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	st, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(st.Close)
+	if _, err := st.DB.Exec(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Migrate(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Migrate(ctx, true); err != nil { // re-running is a no-op
+		t.Fatal(err)
+	}
+	v, _ := auth.NewVerifier(ctx, "", secret, "test-issuer", "authenticated")
+	cfg := config.Config{Env: "test", CORSOrigins: []string{"http://localhost:3000"}, BodyLimit: 1 << 20}
+	s := &api.Server{Cfg: cfg, Store: st, Auth: v, AI: ai.Mock{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	srv := httptest.NewServer(s.Router())
+	t.Cleanup(srv.Close)
+	return &env{t: t, srv: srv, v: v}
+}
+
+func (e *env) token(name string) string {
+	tok, err := e.v.Sign(auth.User{ID: uuid.New(), Name: name, Email: strings.ToLower(name) + "@example.com"}, time.Hour)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return tok
+}
+
+func (e *env) do(method, path, tok string, body any) (int, map[string]any) {
+	e.t.Helper()
+	var r io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(method, e.srv.URL+"/api/v1"+path, r)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	out := map[string]any{}
+	_ = json.NewDecoder(res.Body).Decode(&out)
+	return res.StatusCode, out
+}
+
+func expect(t *testing.T, got, want int, body map[string]any) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("status %d, want %d (body %v)", got, want, body)
+	}
+}
+
+func TestHealthAndGames(t *testing.T) {
+	e := setup(t)
+	code, body := e.do("GET", "/health/ready", "", nil)
+	expect(t, code, 200, body)
+
+	code, body = e.do("GET", "/games?per_page=10", "", nil)
+	expect(t, code, 200, body)
+	data := body["data"].([]any)
+	if len(data) < 2 || data[0].(map[string]any)["slug"] != "league-of-legends" {
+		t.Fatalf("League of Legends should be listed first: %v", data)
+	}
+
+	code, body = e.do("GET", "/games/league-of-legends/items?q=edge", "", nil)
+	expect(t, code, 200, body)
+	items := body["data"].([]any)
+	if len(items) != 1 {
+		t.Fatalf("want 1 item, got %v", items)
+	}
+	it := items[0].(map[string]any)
+	if it["verification_status"] != "sample" || it["provider"] != "sample-fixture" || it["patch"] == "" {
+		t.Fatalf("item must carry provenance: %v", it)
+	}
+
+	code, body = e.do("GET", "/games/nope", "", nil)
+	expect(t, code, 404, body)
+	if body["code"] != "not_found" || body["request_id"] == "" {
+		t.Fatalf("error shape: %v", body)
+	}
+}
+
+func TestAuthRejections(t *testing.T) {
+	e := setup(t)
+	nb := map[string]any{"game": "league-of-legends", "title": "x"}
+	code, body := e.do("POST", "/builds", "", nb)
+	expect(t, code, 401, body)
+	code, body = e.do("POST", "/builds", "garbage", nb)
+	expect(t, code, 401, body)
+
+	sign := func(mut func(*jwt.RegisteredClaims), key string) string {
+		c := jwt.RegisteredClaims{Subject: uuid.NewString(), Issuer: "test-issuer", Audience: jwt.ClaimStrings{"authenticated"},
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour))}
+		mut(&c)
+		s, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString([]byte(key))
+		return s
+	}
+	bad := map[string]string{
+		"wrong issuer":   sign(func(c *jwt.RegisteredClaims) { c.Issuer = "evil" }, secret),
+		"wrong audience": sign(func(c *jwt.RegisteredClaims) { c.Audience = jwt.ClaimStrings{"anon"} }, secret),
+		"expired":        sign(func(c *jwt.RegisteredClaims) { c.ExpiresAt = jwt.NewNumericDate(time.Now().Add(-time.Hour)) }, secret),
+		"no expiry":      sign(func(c *jwt.RegisteredClaims) { c.ExpiresAt = nil }, secret),
+		"wrong key":      sign(func(c *jwt.RegisteredClaims) {}, "another-secret-another-secret-12345"),
+		"bad subject":    sign(func(c *jwt.RegisteredClaims) { c.Subject = "admin" }, secret),
+	}
+	for name, tok := range bad {
+		code, body := e.do("GET", "/me", tok, nil)
+		if code != 401 {
+			t.Errorf("%s: status %d, want 401 (%v)", name, code, body)
+		}
+	}
+}
+
+func TestBuildOwnership(t *testing.T) {
+	e := setup(t)
+	alice, bob := e.token("Alice"), e.token("Bob")
+
+	// Validation.
+	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "league-of-legends", "title": "Bad", "items": []string{"Not A Real Item"}})
+	expect(t, code, 422, body)
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "league-of-legends", "title": "Bad", "owner_id": uuid.NewString()})
+	expect(t, code, 400, body) // unknown fields (like owner_id) are rejected
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "minecraft", "title": "No items here", "items": []string{"Infinity Edge"}})
+	expect(t, code, 422, body)
+
+	code, body = e.do("POST", "/builds", alice, map[string]any{
+		"game": "league-of-legends", "character": "Jinx", "title": "Crit Jinx",
+		"items": []string{"Kraken Slayer", "infinity edge"}, "assumptions": map[string]any{"enemy_armor": 80},
+	})
+	expect(t, code, 201, body)
+	id := body["id"].(string)
+	if body["visibility"] != "private" || body["character"] != "Jinx" || len(body["items"].([]any)) != 2 {
+		t.Fatalf("unexpected build: %v", body)
+	}
+	if body["items"].([]any)[1].(map[string]any)["name"] != "Infinity Edge" {
+		t.Fatalf("item names should be normalized: %v", body["items"])
+	}
+
+	// Private: invisible to Bob and to anonymous users.
+	code, body = e.do("GET", "/builds/"+id, bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("GET", "/builds/"+id, "", nil)
+	expect(t, code, 404, body)
+	code, body = e.do("PATCH", "/builds/"+id, bob, map[string]any{"title": "Mine now"})
+	expect(t, code, 404, body)
+	code, body = e.do("DELETE", "/builds/"+id, bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("POST", "/builds/"+id+"/publish", bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("POST", "/builds/"+id+"/duplicate", bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("GET", "/builds", "", nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 0 {
+		t.Fatalf("private builds must not be listed: %v", body)
+	}
+	code, body = e.do("GET", "/me/builds", bob, nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 0 {
+		t.Fatalf("Bob should have no builds: %v", body)
+	}
+
+	// Owner edits: an item change saves version 2.
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"items": []string{"Kraken Slayer", "Infinity Edge", "The Collector"}})
+	expect(t, code, 200, body)
+	if body["version"].(float64) != 2 || len(body["items"].([]any)) != 3 {
+		t.Fatalf("want version 2 with 3 items: %v", body)
+	}
+
+	// Published: readable by anyone, still only editable by Alice.
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, nil)
+	expect(t, code, 200, body)
+	code, body = e.do("GET", "/builds/"+id, "", nil)
+	expect(t, code, 200, body)
+	if body["is_owner"] != false {
+		t.Fatalf("anonymous viewer is not the owner: %v", body)
+	}
+	code, body = e.do("PATCH", "/builds/"+id, bob, map[string]any{"title": "Mine now"})
+	expect(t, code, 403, body)
+	code, body = e.do("DELETE", "/builds/"+id, bob, nil)
+	expect(t, code, 403, body)
+
+	// Bob copies it into his own private build.
+	code, body = e.do("POST", "/builds/"+id+"/duplicate", bob, nil)
+	expect(t, code, 201, body)
+	if body["visibility"] != "private" || body["is_owner"] != true || len(body["items"].([]any)) != 3 || body["forked_from"] != id {
+		t.Fatalf("bad copy: %v", body)
+	}
+	copyID := body["id"].(string)
+	code, body = e.do("GET", "/builds/"+copyID, alice, nil)
+	expect(t, code, 404, body)
+
+	// Unpublish and delete.
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": false})
+	expect(t, code, 200, body)
+	code, body = e.do("GET", "/builds/"+id, bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("DELETE", "/builds/"+id, alice, nil)
+	expect(t, code, 204, body)
+	code, body = e.do("GET", "/builds/"+id, alice, nil)
+	expect(t, code, 404, body)
+}
+
+func TestProfile(t *testing.T) {
+	e := setup(t)
+	tok := e.token("Kat")
+	code, body := e.do("GET", "/me", tok, nil)
+	expect(t, code, 200, body)
+	if body["profile"].(map[string]any)["display_name"] != "Kat" {
+		t.Fatalf("profile: %v", body)
+	}
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"display_name": ""})
+	expect(t, code, 422, body)
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"display_name": "KatGG", "is_public": true})
+	expect(t, code, 200, body)
+	if body["profile"].(map[string]any)["display_name"] != "KatGG" {
+		t.Fatalf("profile: %v", body)
+	}
+}
+
+func TestChatStreamsMockAndIsPrivate(t *testing.T) {
+	e := setup(t)
+	alice, bob := e.token("Alice"), e.token("Bob")
+	b, _ := json.Marshal(map[string]any{"message": "Best Jinx build?", "game": "league-of-legends"})
+	req, _ := http.NewRequest("POST", e.srv.URL+"/api/v1/chat", bytes.NewReader(b))
+	req.Header.Set("Authorization", "Bearer "+alice)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	s := string(raw)
+	for _, want := range []string{"event: meta", `"mock":true`, "event: delta", `"text":"[Mock"`, "event: done", "sample-fixture"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("stream missing %q:\n%s", want, s)
+		}
+	}
+	code, body := e.do("GET", "/chat/sessions", alice, nil)
+	expect(t, code, 200, body)
+	sessions := body["data"].([]any)
+	if len(sessions) != 1 {
+		t.Fatalf("want 1 session: %v", body)
+	}
+	sid := sessions[0].(map[string]any)["id"].(string)
+	code, body = e.do("GET", "/chat/sessions/"+sid+"/messages", alice, nil)
+	expect(t, code, 200, body)
+	msgs := body["data"].([]any)
+	if len(msgs) != 2 || msgs[1].(map[string]any)["is_mock"] != true {
+		t.Fatalf("want user + mock assistant message: %v", msgs)
+	}
+	code, body = e.do("GET", "/chat/sessions/"+sid+"/messages", bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("GET", "/chat/sessions", bob, nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 0 {
+		t.Fatalf("Bob must not see Alice's chats: %v", body)
+	}
+}

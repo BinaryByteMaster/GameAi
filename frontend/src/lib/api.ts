@@ -1,0 +1,194 @@
+// Typed client for the Go API (/api/v1). The browser only ever talks to this
+// public API, with the user's Supabase (or dev) access token as a Bearer token.
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string, public requestId?: string) {
+    super(message);
+  }
+}
+
+let tokenGetter: () => Promise<string | null> = async () => null;
+export function setTokenGetter(fn: () => Promise<string | null>) {
+  tokenGetter = fn;
+}
+
+export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const token = await tokenGetter();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  let body = init.body;
+  if (init.json !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    body = JSON.stringify(init.json);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/v1${path}`, { ...init, headers, body });
+  } catch {
+    throw new ApiError(0, 'network', 'Could not reach the GameAkashic API. Is the backend running?');
+  }
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.code || 'error', data.message || `Request failed (${res.status})`, data.request_id);
+  return data as T;
+}
+
+export type List<T> = { data: T[]; page: number; per_page: number; total: number };
+
+export type Provenance = {
+  provider: string;
+  patch: string;
+  source_url: string | null;
+  collected_at: string;
+  verification_status: 'unverified' | 'verified' | 'sample' | 'disputed';
+};
+
+export type Game = {
+  id: string;
+  slug: string;
+  name: string;
+  genre: string | null;
+  studio: string | null;
+  description: string | null;
+  support_level: 'full' | 'partial' | 'planned';
+  capabilities: Record<string, boolean>;
+  current_version: string | null;
+  version_status: string | null;
+};
+
+export type Item = Provenance & {
+  id: string;
+  external_id: string;
+  name: string;
+  cost: number | null;
+  tags: string[];
+  stats: Record<string, number>;
+  effects: { text: string }[];
+  builds_from: string[];
+};
+
+export type Character = Provenance & {
+  id: string;
+  external_id: string;
+  name: string;
+  title: string | null;
+  roles: string[];
+  stats: Record<string, number>;
+};
+
+export type Patch = {
+  version: string;
+  is_current: boolean;
+  released_at: string | null;
+  provider: string;
+  collected_at: string;
+  verification_status: string;
+  changes: number;
+};
+
+export type Guide = {
+  id: string;
+  game: string;
+  title: string;
+  summary: string | null;
+  patch: string | null;
+  source_url: string | null;
+  provider: string;
+  collected_at: string;
+  verification_status: string;
+};
+
+export type Build = {
+  id: string;
+  title: string;
+  description: string | null;
+  game: { id: string; slug: string; name: string };
+  character: string | null;
+  visibility: 'private' | 'public';
+  version: number;
+  patch: string | null;
+  is_stale: boolean;
+  items: { position: number; item_id: string | null; name: string }[];
+  assumptions: Record<string, unknown>;
+  owner: { id: string; display_name: string };
+  is_owner: boolean;
+  forked_from: string | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Profile = {
+  id: string;
+  display_name: string;
+  avatar_url: string | null;
+  bio: string | null;
+  preferences: Record<string, unknown>;
+  is_public: boolean;
+  created_at: string;
+};
+
+export type ChatSession = { id: string; title: string; game: string | null; patch: string | null; updated_at: string };
+export type Citation = { title: string; url?: string; provider: string; patch?: string };
+export type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  citations: Citation[];
+  provider: string | null;
+  is_mock: boolean;
+  created_at: string;
+};
+
+export type BuildInput = {
+  game?: string;
+  character?: string | null;
+  title?: string;
+  description?: string | null;
+  items?: string[];
+  assumptions?: Record<string, unknown>;
+};
+
+/** POST /chat and read the server-sent events. */
+export async function streamChat(
+  body: { message: string; game?: string; session_id?: string },
+  on: { meta?: (m: { session_id: string; provider: string; mock: boolean }) => void; delta?: (t: string) => void; done?: (c: Citation[]) => void },
+  signal?: AbortSignal,
+) {
+  const token = await tokenGetter();
+  const res = await fetch(`${API_URL}/api/v1/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+    signal,
+  }).catch(() => {
+    throw new ApiError(0, 'network', 'Could not reach the GameAkashic API.');
+  });
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, data.code || 'error', data.message || 'Chat failed');
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      const ev = /^event: (.*)$/m.exec(block)?.[1];
+      const raw = /^data: (.*)$/m.exec(block)?.[1];
+      if (!ev || !raw) continue;
+      const data = JSON.parse(raw);
+      if (ev === 'meta') on.meta?.(data);
+      else if (ev === 'delta') on.delta?.(data.text);
+      else if (ev === 'done') on.done?.(data.citations || []);
+      else if (ev === 'error') throw new ApiError(500, data.code, data.message);
+    }
+  }
+}

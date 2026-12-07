@@ -1,0 +1,4 @@
+@import "tailwindcss";
+/* The approved GameAkashic design (ported from the first site), then Next.js additions. */
+@import "../styles/app.css";
+@import "../styles/next.css";

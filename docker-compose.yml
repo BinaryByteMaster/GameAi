@@ -1,0 +1,44 @@
+# Local development: Postgres (with pgvector) + Redis + Go API + Next.js.
+#   cp .env.example .env   (then edit)
+#   docker compose up --build
+# Web: http://localhost:3000   API: http://localhost:8080/api/v1/health/ready
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: gameakashic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gameakashic-dev}
+      POSTGRES_DB: gameakashic
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gameakashic"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://gameakashic:${POSTGRES_PASSWORD:-gameakashic-dev}@db:5432/gameakashic?sslmode=disable
+      PORT: "8080"
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
+volumes:
+  dbdata:

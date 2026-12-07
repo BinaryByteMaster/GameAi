@@ -1,0 +1,40 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { api, type Build, type Character, type Game, type Guide, type Item, type List, type Patch } from './api';
+
+const qs = (o: Record<string, string | number | undefined>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '') p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};
+
+export const useGames = (q = '', support = '') =>
+  useQuery({ queryKey: ['games', q, support], queryFn: () => api<List<Game>>(`/games${qs({ q, support, per_page: 50 })}`) });
+
+export const useGame = (id: string) => useQuery({ queryKey: ['game', id], queryFn: () => api<Game>(`/games/${id}`), enabled: !!id });
+
+export const useItems = (game: string, q = '', tag = '', page = 1, perPage = 24) =>
+  useQuery({
+    queryKey: ['items', game, q, tag, page, perPage],
+    queryFn: () => api<List<Item>>(`/games/${game}/items${qs({ q, tag, page, per_page: perPage })}`),
+    enabled: !!game,
+  });
+
+export const useCharacters = (game: string, q = '') =>
+  useQuery({ queryKey: ['chars', game, q], queryFn: () => api<List<Character>>(`/games/${game}/characters${qs({ q, per_page: 100 })}`), enabled: !!game });
+
+export const usePatches = (game: string) =>
+  useQuery({ queryKey: ['patches', game], queryFn: () => api<{ data: Patch[] }>(`/games/${game}/patches`), enabled: !!game });
+
+export const useGuides = (game = '', patch = '', q = '') =>
+  useQuery({ queryKey: ['guides', game, patch, q], queryFn: () => api<List<Guide>>(`/guides${qs({ game, patch, q })}`) });
+
+export const usePublicBuilds = (game = '', q = '', page = 1) =>
+  useQuery({ queryKey: ['builds', game, q, page], queryFn: () => api<List<Build>>(`/builds${qs({ game, q, page, per_page: 12 })}`) });
+
+export const useMyBuilds = (enabled: boolean) =>
+  useQuery({ queryKey: ['my-builds'], queryFn: () => api<List<Build>>('/me/builds?per_page=100'), enabled });
+
+export const useBuild = (id: string) => useQuery({ queryKey: ['build', id], queryFn: () => api<Build>(`/builds/${id}`), enabled: !!id });

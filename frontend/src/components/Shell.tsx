@@ -1,0 +1,149 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import {
+  BarChart3, BookOpen, Boxes, ChevronDown, Compass, FlaskConical, Gamepad2, Home, Layers, LogIn, LogOut,
+  Menu, MessageSquare, Search, Settings, User, Wand2,
+} from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import { Logo } from './ui';
+
+type NavItem = { href: string; label: string; Icon: typeof Home; match?: (p: string) => boolean };
+const NAV: [string, NavItem[]][] = [
+  ['Workspace', [
+    { href: '/', label: 'Home', Icon: Home, match: (p) => p === '/' },
+    { href: '/assistant', label: 'Ask AI', Icon: MessageSquare },
+    { href: '/games', label: 'Game Hub', Icon: Gamepad2, match: (p) => p.startsWith('/games') && !p.endsWith('/items') },
+    { href: '/my-builds', label: 'Build Lab', Icon: Layers },
+    { href: '/builds', label: 'Explore Builds', Icon: Compass, match: (p) => p.startsWith('/builds') },
+    { href: '/guides', label: 'Guides', Icon: BookOpen },
+  ]],
+  ['AI Tools', [
+    { href: '/optimizer', label: 'Build Optimizer', Icon: Wand2 },
+    { href: '/simulator', label: 'Simulator', Icon: FlaskConical },
+    { href: '/analytics', label: 'Meta Analyzer', Icon: BarChart3 },
+    { href: '/games/league-of-legends/items', label: 'Item Explorer', Icon: Boxes, match: (p) => p.endsWith('/items') },
+  ]],
+];
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname() || '/';
+  const router = useRouter();
+  const { signedIn, me, signOut, ready } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const [lastPath, setLastPath] = useState(path);
+  if (path !== lastPath) {
+    setLastPath(path);
+    setNavOpen(false);
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    const onClick = () => setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onClick);
+    };
+  }, []);
+
+  const name = me?.profile.display_name || 'Guest';
+  const active = (n: NavItem) => (n.match ? n.match(path) : path === n.href || path.startsWith(n.href + '/'));
+
+  return (
+    <div className={`app ${navOpen ? 'nav-open' : ''}`}>
+      <header className="topbar">
+        <button className="iconbtn menu-btn" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen((v) => !v)}>
+          <Menu className="i" />
+        </button>
+        <Link className="brand" href="/">
+          <Logo size={52} />
+          <div>
+            <b>GameAkashic <span>AI</span></b>
+            <small>The Gaming Intelligence Platform</small>
+          </div>
+        </Link>
+        <form
+          className="search"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = searchRef.current?.value.trim();
+            if (q) router.push(`/assistant?q=${encodeURIComponent(q)}`);
+          }}
+        >
+          <Search className="i" />
+          <input ref={searchRef} name="q" placeholder="Ask anything about your games..." aria-label="Ask GameAkashic AI" />
+          <kbd>Ctrl + K</kbd>
+        </form>
+        <div className="hright">
+          {!ready ? null : signedIn ? (
+            <div className="user">
+              <button
+                className="user-btn"
+                aria-haspopup="true"
+                aria-expanded={menuOpen}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuOpen((v) => !v);
+                }}
+              >
+                <span className="avatar"><span>{name[0]?.toUpperCase()}</span></span>
+                <span className="user-meta"><b>{name}</b><small>{me?.email || 'Signed in'}</small></span>
+                <ChevronDown className="i chev" />
+              </button>
+              {menuOpen && (
+                <div className="user-menu" onClick={(e) => e.stopPropagation()}>
+                  <div className="um-head"><b>{name}</b><small>{me?.email}</small></div>
+                  <Link href="/profile" onClick={() => setMenuOpen(false)}><User className="i" /> Profile</Link>
+                  <Link href="/settings" onClick={() => setMenuOpen(false)}><Settings className="i" /> Settings</Link>
+                  <button onClick={async () => { setMenuOpen(false); await signOut(); router.push('/login'); }}>
+                    <LogOut className="i" /> Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link className="btn-primary sm-inline" href={`/login?returnTo=${encodeURIComponent(path)}`}><LogIn className="i sm" /> Sign in</Link>
+          )}
+        </div>
+      </header>
+
+      <nav className="sidebar" aria-label="Main">
+        {NAV.map(([title, items]) => (
+          <div className="nav-group" key={title}>
+            <h6>{title}</h6>
+            {items.map((n) => (
+              <Link key={n.href} href={n.href} className={active(n) ? 'active' : ''} aria-current={active(n) ? 'page' : undefined}>
+                <n.Icon className="i" /><span>{n.label}</span>
+              </Link>
+            ))}
+          </div>
+        ))}
+        <div className="nav-group">
+          <Link href="/profile" className={path === '/profile' ? 'active' : ''}><User className="i" /><span>Profile</span></Link>
+          <Link href="/settings" className={path === '/settings' ? 'active' : ''}><Settings className="i" /><span>Settings</span></Link>
+        </div>
+      </nav>
+      <button className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} />
+
+      <main id="main">{children}</main>
+      <footer className="legal">
+        GameAkashic AI isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially
+        involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered
+        trademarks of Riot Games, Inc. Other game names are trademarks of their owners and are used only to refer to their games.
+      </footer>
+    </div>
+  );
+}
