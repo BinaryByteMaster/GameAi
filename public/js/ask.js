@@ -42,7 +42,7 @@ function aiMsg() {
 function buildCard(b) {
   const it = (id) => ctx.itemsById[id];
   return `<div class="build-card">
-    <div class="bc-top"><div class="bc-portrait">${scene('mage', 268)}</div>
+    <div class="bc-top"><div class="bc-portrait">${scene('mage', 268, { image: b.portrait, pos: '50% 20%' })}</div>
       <div><h3>${esc(b.title)}</h3><div class="bc-tags">${b.tags.map(([ic, l]) => `<span class="chip">${icon(ic)} ${esc(l)}</span>`).join('')}</div></div></div>
     <div class="bc-body"><div>
       <div class="bc-sec">${icon('layers')} Core Build (Order)</div>

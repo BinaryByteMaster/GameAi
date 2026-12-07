@@ -6,6 +6,10 @@ import session from 'express-session';
 import { authRouter, requireUser, providers } from './auth.js';
 import { handleChat, historyFor, aiEnabled } from './chat.js';
 import * as data from './data.js';
+import { applyImages, refreshVersion } from './images.js';
+
+applyImages(data);
+if (process.env.NODE_ENV !== 'test') refreshVersion(data);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.join(here, '..', 'public');

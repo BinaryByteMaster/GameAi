@@ -10,7 +10,7 @@ const playersNum = (s) => parseFloat(s) * (s.includes('M') ? 1e6 : 1);
 function card(g, small) {
   const hot = g.tags?.includes('hot');
   return `<article class="gcard ${small ? 'small' : ''}">
-    <div class="art">${scene(g.scene, g.hue, { image: g.image })}
+    <div class="art">${scene(g.scene, g.hue, { image: g.image, pos: g.imagePos, overlay: g.imageMode === 'overlay' })}
       <div class="pills"><span class="pill">${icon(hot ? 'fire' : 'users')} ${esc(g.players)} Players</span><span class="pill">${esc(g.version)}</span></div></div>
     <div class="info">
       <div class="title">${gameBadge(g, small ? 40 : 46)}<div><h3>${esc(g.name)}</h3><div class="sub"><span>${esc(g.genre)}</span>|<span>${esc(g.studio)}</span></div></div>

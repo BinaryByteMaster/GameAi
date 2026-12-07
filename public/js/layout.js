@@ -91,5 +91,6 @@ export async function mountShell(page, { tagline = 'The Ultimate Gaming Intellig
   form.addEventListener('click', (e) => e.stopPropagation());
   form.addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (q) location.href = `/ask?q=${encodeURIComponent(q)}`; });
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.focus(); } });
+  $('main').insertAdjacentHTML('afterend', `<footer class="legal">GameAkashic AI was created under Riot Games' &quot;Legal Jibber Jabber&quot; policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. Other game names are trademarks of their owners and are used only to refer to their games.</footer>`);
   return me;
 }

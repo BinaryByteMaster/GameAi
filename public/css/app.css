@@ -398,3 +398,13 @@ main { padding: 14px 28px 32px 22px; min-width: 0; }
 }
 
 @media (max-width: 1400px) { .ifilters { flex-wrap: wrap; } .ifilters .select { flex: 0 1 auto; } }
+
+/* Real images */
+.itemicon-wrap { position: relative; display: inline-block; flex: none; }
+.itemicon-wrap > * { position: absolute; inset: 0; }
+.itemicon.real { border-radius: 8px; border: 1.5px solid rgba(124, 200, 255, .65); object-fit: cover; background: #060a18; }
+.scene-img.overlay { object-fit: cover; height: 100%; }
+.legal { color: var(--dim); font-size: 11.5px; line-height: 1.5; margin-top: 26px; padding-top: 14px; border-top: 1px solid rgba(23, 58, 120, .6); }
+.login-card .legal { margin-top: 18px; text-align: center; }
+.app > footer.legal { grid-column: 2; margin: 0 28px 24px 22px; }
+@media (max-width: 860px) { .app > footer.legal { grid-column: 1; margin: 0 14px 20px; } }

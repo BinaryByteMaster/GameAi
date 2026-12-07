@@ -79,10 +79,13 @@ const SCENES = {
     <path d="M0 210c80-30 160 30 240 0s120-20 160-10" stroke="#3a2a10" stroke-width="2" stroke-dasharray="6 6" fill="none"/>`,
 };
 
+// opts: { image, pos, overlay }. The generated art always renders underneath,
+// so it shows through if an image fails to load or is a transparent overlay.
 export function scene(kind, hue = 220, opts = {}) {
-  if (opts.image) return `<img src="${opts.image}" alt="" class="scene-img">`;
   const g = id('sc');
-  return `<svg class="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky(hue, g)}${(SCENES[kind] || SCENES.mage)(hue)}</svg>`;
+  const art = `<svg class="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky(hue, g)}${opts.image && opts.overlay ? stars(30, hue) : (SCENES[kind] || SCENES.mage)(hue)}</svg>`;
+  if (!opts.image) return art;
+  return `${art}<img src="${opts.image}" alt="" class="scene-img ${opts.overlay ? 'overlay' : ''}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${opts.pos || '50% 30%'}" onerror="this.remove()">`;
 }
 
 // ---------- Item icons ----------
@@ -126,7 +129,9 @@ const GLYPH = {
 };
 
 export function itemIcon(item, size = 56) {
-  if (item?.image) return `<img class="itemicon" src="${item.image}" width="${size}" height="${size}" alt="">`;
+  if (item?.image) {
+    return `<span class="itemicon-wrap" style="width:${size}px;height:${size}px">${itemIcon({ ...item, image: null }, size)}<img class="itemicon real" src="${item.image}" width="${size}" height="${size}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  }
   const h = item?.hue ?? 220;
   const g = id('ii');
   const glyph = GLYPH[item?.icon] || GLYPH[item] || GLYPH.orb;

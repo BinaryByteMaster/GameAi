@@ -51,7 +51,7 @@ async function select(id, scroll = true) {
     <div class="dsec"><h5>Stats</h5><ul>${it.stats.map(([k, t]) => `<li>${icon(statIcon(k))}${esc(t.replace('Crit Chance', 'Critical Strike Chance').replace('Crit Damage', 'Critical Strike Damage'))}</li>`).join('')}</ul></div>
     <div class="dsec"><h5>${icon('crown')} Unique Effect</h5><div class="uniq">${icon('crown')}<div><b>${esc(it.unique.name)}</b><p>${esc(it.unique.text)}</p></div></div></div>
     <div class="dsec"><h5>Builds Into</h5><div class="tree"><div class="root">${itemIcon(it, 44)}<span><i class="coin" style="width:11px;height:11px"></i>${it.cost.toLocaleString()}</span></div>
-      <div class="lines"></div><div class="leaves">${it.buildsFrom.map(([n, c, ic]) => `<div class="leaf" title="${esc(n)}">${itemIcon({ icon: ic, hue: it.hue + 180 }, 44)}<span>${c.toLocaleString()}</span></div>`).join('')}</div></div></div>
+      <div class="lines"></div><div class="leaves">${it.buildsFrom.map(([n, c, ic, img]) => `<div class="leaf" title="${esc(n)}">${itemIcon({ icon: ic, hue: it.hue + 180, image: img }, 44)}<span>${c.toLocaleString()}</span></div>`).join('')}</div></div></div>
     <button class="btn-primary" data-usage>${icon('bars')} View Build Usage</button>
     <button class="btn-ghost" data-add>${icon('star')} Add to My Builds</button>`;
   $('.close', d).onclick = () => { d.hidden = true; state.selected = null; $$('.icard').forEach((c) => c.classList.remove('sel')); };

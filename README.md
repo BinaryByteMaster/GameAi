@@ -92,14 +92,20 @@ All `/api` routes need a signed-in session.
 
 ## Images and artwork
 
-All game, item and character artwork on the site is original and generated in the browser (`public/js/art.js`), so there are no official logos, champion art or item images in the project. If you have images you have the rights to use, put them in `public/img/` and add an `image` field to the matching entry in `server/data.js`, for example:
+**Real images (Riot Games titles).** Riot's ["Legal Jibber Jabber" policy](https://www.riotgames.com/en/legal) lets free fan projects use Riot's game assets, as long as the site shows Riot's notice. That notice is in the footer of every page and on the login page.
+
+- League of Legends: the Ahri splash art (game card, build thumbnails), Ahri portrait (Ask AI build card) and item icons come from Riot's official [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) CDN. The server checks for the newest Data Dragon version when it starts.
+- Valorant: the Jett portrait on the game card comes from [valorant-api.com](https://valorant-api.com), a community mirror of the game's assets.
+
+The policy does not allow paywalls on content that uses Riot's assets, so keep the "Pro Access" upgrade free (or remove it) if you publish the site with these images.
+
+**Original art (everyone else).** Activision (Call of Duty), Mojang (Minecraft), Valve (Dota 2), Wube (Factorio) and Coffee Stain (Satisfactory) don't have a policy that clearly covers this kind of site, so those games keep the original art generated in `public/js/art.js`. If you have images you're allowed to use (for example from a publisher's press kit, following its terms), put them in `public/img/` and add an `image` field in `server/data.js`:
 
 ```js
-{ id: 'lol', name: 'League of Legends', image: '/img/games/lol.jpg', ... }
-{ id: 'infinity-edge', name: 'Infinity Edge', image: '/img/items/infinity-edge.png', ... }
+{ id: 'minecraft', name: 'Minecraft', image: '/img/games/minecraft.jpg', imagePos: '50% 30%', ... }
 ```
 
-Game and item names are used only to refer to those games. League of Legends, Call of Duty, Minecraft, Valorant, Dota 2, Factorio and Satisfactory are trademarks of their owners.
+If an image fails to load, the original art shows instead. All image settings live in `server/images.js`. Game names are trademarks of their owners and are used only to refer to their games.
 
 ## Before going live
 

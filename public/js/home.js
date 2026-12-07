@@ -58,7 +58,7 @@ async function init() {
     </section>
 
     <section class="panel featured"><div class="panel-h"><h2>${icon('gamepad')} Featured Games</h2><a class="link" href="/games">View All ${icon('arrowRight')}</a></div>
-      <div class="row">${d.games.slice(0, 6).map((g) => `<a class="gtile" href="/games?q=${encodeURIComponent(g.name)}">${scene(g.scene, g.hue, { image: g.image })}
+      <div class="row">${d.games.slice(0, 6).map((g) => `<a class="gtile" href="/games?q=${encodeURIComponent(g.name)}">${scene(g.scene, g.hue, { image: g.image, pos: g.imagePos, overlay: g.imageMode === 'overlay' })}
         <span class="lab">${gameBadge(g, 26)}<span>${esc(g.name)}</span></span></a>`).join('')}</div></section>
 
     <section class="panel trending"><div class="panel-h"><h2>${icon('fire')} Trending Builds</h2><a class="link" href="#" data-soon>View More ${icon('arrowRight')}</a></div>
@@ -77,11 +77,11 @@ async function init() {
 
   <div class="home-grid2">
     <section class="panel saved"><div class="panel-h"><h2>${icon('bookmark')} My Saved Builds</h2><a class="link" href="#" data-soon>View All ${icon('arrowRight')}</a></div>
-      <div class="row">${d.saved.map((b) => `<a class="scard" href="#" data-soon>${scene(b.scene, b.hue)}<span class="lab">${gameBadge(gameById[b.game], 26)}
+      <div class="row">${d.saved.map((b) => `<a class="scard" href="#" data-soon>${scene(b.scene, b.hue, { image: b.image, pos: b.imagePos })}<span class="lab">${gameBadge(gameById[b.game], 26)}
         <span style="flex:1"><b>${esc(b.title)}</b><small>${esc(gameById[b.game].short)}</small></span>${icon('more', 'sm')}</span></a>`).join('')}
         <a class="scard new" href="/ask?q=${encodeURIComponent('Help me create a new build')}">${icon('plus')}<span>Create New Build</span></a></div></section>
     <section class="panel recs"><div class="panel-h"><h2>${icon('sparkle')} AI Recommendations for You</h2><a class="link" href="#" data-soon>View All ${icon('arrowRight')}</a></div>
-      <div class="row">${d.recommendations.map((r) => `<a class="rcard" href="${r.href}"><div class="thumb">${scene(r.scene, r.hue)}</div>
+      <div class="row">${d.recommendations.map((r) => `<a class="rcard" href="${r.href}"><div class="thumb">${scene(r.scene, r.hue, { image: r.image, pos: r.imagePos })}</div>
         <div class="txt"><b>${esc(r.title)}</b><small>${esc(r.text)}</small><span class="go">${icon('right', 'sm')}</span></div></a>`).join('')}</div></section>
   </div>`;
 
@@ -90,7 +90,7 @@ async function init() {
     $('#builds').innerHTML = list.length ? list.map((b) => {
       const g = gameById[b.game];
       const its = b.items.map((id) => itemIcon(d.itemsById[id] || { icon: id, hue: g.hue }, 26)).join('');
-      return `<div class="build-row"><div class="thumb">${scene(b.scene, b.hue)}</div>
+      return `<div class="build-row"><div class="thumb">${scene(b.scene, b.hue, { image: b.image, pos: b.imagePos })}</div>
         <div><b>${esc(b.title)}</b><div class="meta">${gameBadge(g, 16)} ${esc(g.name)}
           <span>${icon(b.winIcon || 'crown')} ${b.winRate}</span><span>${icon(b.viewIcon)} ${b.views}</span></div></div>
         <div class="items">${its}</div><button class="bm" aria-label="Save build">${icon('bookmark', 'sm')}</button></div>`;
