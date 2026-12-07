@@ -4,7 +4,7 @@ The Ultimate Gaming Intelligence: a dark-blue neon gaming assistant website with
 
 | Page | URL | What it does |
 | --- | --- | --- |
-| Login | `/login` | Sign in with Google (Gmail), Sign in with Apple, or continue as a guest |
+| Login | `/login` | Email + password (log in / sign up), Google (Gmail), Discord, Steam, Apple, or continue as a guest |
 | Home | `/` | Welcome banner, quick Ask AI box, featured games, trending builds, progress chart, patch updates, saved builds, AI recommendations |
 | Ask AI | `/ask` | Chat that streams answers from the Claude API, with a build card, sources, game context, tools and chat history |
 | Game Hub | `/games` | All 7 games with category tabs, search, genre/platform/sort filters |
@@ -66,7 +66,21 @@ Apple sign-in needs a paid Apple Developer account, and Apple only redirects to 
    ```
 6. Restart the server. Apple sends the user's name only the first time they sign in.
 
-Set `ALLOW_GUEST=false` when you want everyone to sign in with Google or Apple.
+## Set up Sign in with Discord
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications), create an application, and go to **OAuth2**.
+2. Add the redirect `http://localhost:3000/auth/discord/callback` (and your real domain later).
+3. Copy the **Client ID** and **Client Secret** into `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in `.env`, then restart.
+
+## Set up Sign in with Steam
+
+Steam uses OpenID, so there is nothing to register. Set `STEAM_ENABLED=true` in `.env`. To show the player's Steam name and avatar, also add a [Steam Web API key](https://steamcommunity.com/dev/apikey) as `STEAM_API_KEY`.
+
+## Email + password accounts
+
+The **Log In** and **Sign Up** form works with no setup. Accounts are saved with scrypt password hashes in `data/accounts.json` (gitignored). Use a real database and add password reset by email before going public.
+
+Set `ALLOW_GUEST=false` when you want everyone to sign in.
 
 ## Design notes
 
@@ -81,7 +95,7 @@ The redesign follows three design guides: conversational UX, "interfaces that fe
 ```
 server/
   index.js   Express app: pages, sessions and the JSON API
-  auth.js    Google + Apple OAuth (OpenID Connect, ID tokens verified with jose)
+  auth.js    Google, Apple, Discord, Steam and email/password sign-in
   chat.js    Ask AI: streams Claude API answers to the browser (server-sent events)
   data.js    Mock data: games, items, builds, patches, progress
 public/

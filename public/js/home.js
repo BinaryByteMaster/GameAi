@@ -1,6 +1,6 @@
 import { mountShell, api, esc, $, $$, toast } from './layout.js';
 import { icon } from './icons.js';
-import { heroArt, scene, gameBadge, itemIcon } from './art.js';
+import { scene, gameBadge, itemIcon } from './art.js';
 
 export const robot = (size = 104) => `<svg class="robot" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
   <defs><radialGradient id="rb" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#e8f4ff"/><stop offset="1" stop-color="#7fa8e0"/></radialGradient></defs>
@@ -37,15 +37,15 @@ async function init() {
   const trendingFilters = [['all', 'All Games'], ['lol', 'LoL'], ['cod', 'CoD'], ['minecraft', 'Minecraft'], ['valorant', 'Valorant']];
 
   $('#main').innerHTML = `
-  <section class="home-hero">${heroArt('home')}
-    <div class="txt"><h1>Welcome to <big>GameAkashic <span class="ai">AI</span></big></h1>
-    <p>Your all-in-one AI gaming companion.<br>Discover, analyze, build, simulate and master your favorite games.</p></div>
-    <nav class="feature-tabs">
-      <a href="/ask"><span>${icon('bolt')}</span><span>AI Game Advice</span></a>
-      <a href="#" data-soon><span>${icon('layers')}</span><span>Build Optimization</span></a>
-      <a href="#" data-soon><span>${icon('flask')}</span><span>In-Game Simulation</span></a>
-      <a href="#" data-soon><span>${icon('bars')}</span><span>Performance Analysis</span></a>
-      <a href="/games"><span>${icon('book')}</span><span>Guides &amp; Knowledge</span></a>
+  <section class="home-hero hero2">
+    <div class="txt"><h1>Welcome to<br><big>GameAkashic <span class="ai">AI</span></big></h1>
+    <p>Your all-in-one AI gaming companion.<br>Discover, analyze, optimize and master<br>your favorite games.</p>
+    <div class="hero-cta"><a class="btn-primary" href="/ask">${icon('sparkle')} Ask Game AI</a><a class="btn-ghost" href="/games">${icon('gamepad')} Explore Games</a></div></div>
+    <nav class="feature-cards">
+      <a href="/games">${icon('gamepad')}<b>Game Hub</b><small>Discover games, data, and meta trends.</small>${icon('right', 'go')}</a>
+      <a href="#" data-soon>${icon('layers')}<b>Build Lab</b><small>Generate, optimize, and share builds.</small>${icon('right', 'go')}</a>
+      <a href="#" data-soon>${icon('bars')}<b>Game Insights</b><small>Analyze items, patches, and meta changes.</small>${icon('right', 'go')}</a>
+      <a href="#" data-soon>${icon('trophy')}<b>Performance Coach</b><small>Get personalized tips to improve your gameplay.</small>${icon('right', 'go')}</a>
     </nav>
   </section>
 

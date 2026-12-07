@@ -128,7 +128,7 @@ if (process.env.NODE_ENV !== 'test') {
   app.listen(port, () => {
     const p = providers();
     console.log(`GameAkashic AI running at http://localhost:${port}`);
-    console.log(`  Claude API: ${aiEnabled() ? 'on' : 'off (demo answers)'} | Google: ${p.google ? 'on' : 'off'} | Apple: ${p.apple ? 'on' : 'off'} | Guest: ${p.guest ? 'on' : 'off'}`);
+    console.log(`  Claude API: ${aiEnabled() ? 'on' : 'off (demo answers)'} | Google: ${p.google ? 'on' : 'off'} | Apple: ${p.apple ? 'on' : 'off'} | Discord: ${p.discord ? 'on' : 'off'} | Steam: ${p.steam ? 'on' : 'off'} | Guest: ${p.guest ? 'on' : 'off'}`);
   });
 }
 

@@ -3,3 +3,4 @@ node_modules/
 *.p8
 .DS_Store
 public/img/preview/
+data/

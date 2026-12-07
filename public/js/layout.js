@@ -14,10 +14,8 @@ export async function api(path, opts) {
 }
 
 const NAV = [
-  ['Workspace', [['home', 'Home', '/', 'home'], ['ask', 'Ask AI', '/ask', 'chat'], ['games', 'Game Hub', '/games', 'gamepad']]],
-  ['AI Tools', [['optimizer', 'Build Optimizer', '#', 'layers'], ['simulator', 'Simulator', '#', 'flask'], ['analysis', 'Data Analysis', '#', 'bars']]],
-  ['Database', [['items', 'Item Database', '/items', 'database'], ['champions', 'Champion Database', '#', 'atom']]],
-  ['Library', [['explore', 'Explore Builds', '#', 'compass'], ['mybuilds', 'My Builds', '#', 'bookmark'], ['guides', 'Game Guides', '#', 'book']]],
+  ['Workspace', [['home', 'Home', '/', 'home'], ['ask', 'Ask AI', '/ask', 'chat'], ['games', 'Game Hub', '/games', 'gamepad'], ['buildlab', 'Build Lab', '#', 'layers'], ['insights', 'Game Insights', '#', 'bars'], ['favorites', 'Favorites', '#', 'star']]],
+  ['AI Tools', [['optimizer', 'Build Optimizer', '#', 'wand'], ['meta', 'Meta Analyzer', '#', 'target'], ['items', 'Item Explorer', '/items', 'box'], ['coach', 'Performance Coach', '#', 'trend']]],
 ];
 
 export function toast(msg) {
@@ -27,7 +25,7 @@ export function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400);
 }
 
-export async function mountShell(page, { tagline = 'The Ultimate Gaming Intelligence', searchPlaceholder = 'Search games, items, builds, guides...' } = {}) {
+export async function mountShell(page, { tagline = 'The Gaming Intelligence Platform', searchPlaceholder = 'Search games, items, builds, guides...' } = {}) {
   const app = $('.app');
   const me = await api('/api/me');
   const u = me.user;

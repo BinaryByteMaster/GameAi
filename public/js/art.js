@@ -6,17 +6,9 @@ let uid = 0;
 const id = (p) => `${p}${++uid}`;
 const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
 
+// Kat's own GameAkashic AI logo (controller mark), cut from the brand sheet.
 export function brandMark(size = 56) {
-  const g = id('bm');
-  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" class="brandmark">
-  <defs><radialGradient id="${g}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".45" stop-color="#2f9bff"/><stop offset="1" stop-color="#1b2a8f"/></radialGradient></defs>
-  <g fill="none" stroke="#5fd8ff" stroke-width="1.6" stroke-linecap="round" opacity=".9">
-    <path d="M32 4v6M32 54v6M4 32h6M54 32h6M12 12l4 4M48 48l4 4M52 12l-4 4M16 48l-4 4"/>
-    <circle cx="32" cy="32" r="24" stroke-dasharray="3 4" opacity=".55"/>
-  </g>
-  <path d="M6 33c7-10 16-15 26-15s19 5 26 15c-7 10-16 15-26 15S13 43 6 33z" fill="#081a44" stroke="#7ce6ff" stroke-width="2"/>
-  <circle cx="32" cy="33" r="10" fill="url(#${g})"/><circle cx="32" cy="33" r="4" fill="#04102c"/><circle cx="35" cy="30" r="2" fill="#e8fbff"/>
-  </svg>`;
+  return `<img class="brandmark" src="/img/brand/logo-mark.png" alt="" width="${Math.round(size * 1.05)}" height="${size}">`;
 }
 
 export function gameBadge(game, size = 28) {
