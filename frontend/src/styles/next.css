@@ -152,3 +152,26 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 ::-webkit-scrollbar-thumb { background: rgba(70, 120, 190, .35); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(63, 210, 255, .5); background-clip: padding-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Notification bell (shared by the app header and Ask AI) */
+.nbell { position: relative; flex: none; }
+.nbell-btn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; border: 1px solid #263A52; background: #101F33; color: #E2E8F0; }
+.nbell-btn:hover { background: #15283F; } .nbell-btn:focus-visible { outline: 2px solid #0EA5E9; outline-offset: 2px; }
+.nbell-btn svg { width: 19px; height: 19px; }
+.nbell-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #0EA5E9; color: #04121F; font: 700 11px/18px var(--font-body), sans-serif; text-align: center; }
+.nbell-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(360px, calc(100vw - 24px)); max-height: 440px; display: flex; flex-direction: column; background: #0E1C2F; border: 1px solid #263A52; border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .45); z-index: 80; overflow: hidden; }
+.nbell-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #263A52; }
+.nbell-head b { font-size: 15px; color: #F1F5F9; }
+.nbell-head button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #38BDF8; } .nbell-head button:disabled { color: #64748B; cursor: default; }
+.nbell-head svg { width: 15px; height: 15px; }
+.nbell-state { padding: 22px 16px; color: #94A3B8; font-size: 14px; line-height: 1.5; text-align: center; }
+.nbell-link { color: #38BDF8; text-decoration: underline; }
+.nbell-list { list-style: none; overflow-y: auto; }
+.nbell-list button { display: flex; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; border-bottom: 1px solid rgba(38, 58, 82, .6); color: #CBD5E1; align-items: flex-start; }
+.nbell-list button:hover, .nbell-list button:focus-visible { background: #132640; outline: none; }
+.nbell-list button.unread { color: #F1F5F9; background: rgba(14, 165, 233, .06); }
+.nbell-list button > svg { width: 18px; height: 18px; color: #0EA5E9; flex: none; margin-top: 2px; }
+.nbell-list span { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.nbell-list b { font-size: 14px; font-weight: 600; } .nbell-list small { font-size: 13px; color: #94A3B8; } .nbell-list time { font-size: 12px; color: #64748B; }
+.nbell-dot { width: 8px; height: 8px; border-radius: 50%; background: #0EA5E9; flex: none; margin-top: 6px; }
+.nbell.in-shell .nbell-btn { width: 46px; height: 46px; border-radius: 12px; }

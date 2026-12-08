@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { Logo } from './ui';
+import NotificationBell from './NotificationBell';
 
 type NavItem = { href: string; label: string; Icon: typeof Home; match?: (p: string) => boolean };
 const NAV: [string, NavItem[]][] = [
@@ -107,6 +108,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <kbd>Ctrl + K</kbd>
         </form>
         <div className="hright">
+          {ready && signedIn && <NotificationBell className="in-shell" />}
           {!ready ? null : signedIn ? (
             <div className="user" ref={userRef}>
               <button

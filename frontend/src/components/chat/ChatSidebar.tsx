@@ -1,0 +1,192 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BarChart3, BookOpen, Bookmark, Boxes, ChevronDown, ChevronsLeft, Compass, FlaskConical, Gamepad2, Home, Layers,
+  LogOut, MessageSquare, Pencil, Plus, Search, Settings, Trash2, User, Wand2, X,
+} from 'lucide-react';
+import type { ChatSession } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { Logo } from '@/components/ui';
+
+const WORKSPACE = [
+  { href: '/', label: 'Home', Icon: Home },
+  { href: '/assistant', label: 'Ask AI', Icon: MessageSquare },
+  { href: '/games', label: 'Game Hub', Icon: Gamepad2 },
+  { href: '/my-builds', label: 'Build Lab', Icon: Layers },
+  { href: '/builds', label: 'Explore Builds', Icon: Compass },
+  { href: '/guides', label: 'Guides', Icon: BookOpen },
+];
+const TOOLS = [
+  { href: '/optimizer', label: 'Build Optimizer', Icon: Wand2 },
+  { href: '/simulator', label: 'Simulator', Icon: FlaskConical },
+  { href: '/analytics', label: 'Meta Analyzer', Icon: BarChart3 },
+  { href: '/games/league-of-legends/items', label: 'Item Explorer', Icon: Boxes },
+];
+
+function groupOf(iso: string) {
+  const d = new Date(iso);
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const diff = (start.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000;
+  if (diff <= 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return 'Previous 7 days';
+  if (diff < 30) return 'Previous 30 days';
+  return 'Older';
+}
+
+type Props = {
+  sessions: ChatSession[] | undefined;
+  loading: boolean;
+  total: number;
+  active: string | null;
+  onOpen: (id: string) => void;
+  onNew: () => void;
+  onRename: (id: string, title: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onViewAll: () => void;
+  showingAll: boolean;
+  collapsed: boolean;
+  onCollapse: () => void;
+  drawerOpen: boolean;
+  onCloseDrawer: () => void;
+};
+
+export default function ChatSidebar(p: Props) {
+  const { signedIn, me, signOut } = useAuth();
+  const router = useRouter();
+  const [histOpen, setHistOpen] = useState(true);
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [confirm, setConfirm] = useState<ChatSession | null>(null);
+  const [menu, setMenu] = useState(false);
+  const userRef = useRef<HTMLDivElement>(null);
+  const name = me?.profile.display_name || 'Guest';
+
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent) => { if (userRef.current && e.target instanceof Node && !userRef.current.contains(e.target)) setMenu(false); };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [menu]);
+
+  const groups = useMemo(() => {
+    const list = (p.sessions || []).filter((s) => !query || s.title.toLowerCase().includes(query.toLowerCase()));
+    const g: [string, ChatSession[]][] = [];
+    for (const s of list) {
+      const k = groupOf(s.updated_at);
+      const last = g[g.length - 1];
+      if (last && last[0] === k) last[1].push(s); else g.push([k, [s]]);
+    }
+    return g;
+  }, [p.sessions, query]);
+
+  const saveRename = async (id: string) => {
+    const t = draft.trim();
+    setEditing(null);
+    if (t) await p.onRename(id, t);
+  };
+
+  return (
+    <>
+      <aside className={`cx-side ${p.collapsed ? 'collapsed' : ''} ${p.drawerOpen ? 'open' : ''}`} aria-label="Sidebar">
+        <div className="cx-brand">
+          <Link href="/" className="cx-logo"><Logo size={34} /><b>GameAkashic <span>AI</span></b></Link>
+          <button className="cx-icon desk" onClick={p.onCollapse} aria-label="Collapse sidebar" title="Collapse sidebar"><ChevronsLeft aria-hidden="true" /></button>
+          <button className="cx-icon mob" onClick={p.onCloseDrawer} aria-label="Close menu"><X aria-hidden="true" /></button>
+        </div>
+        <button className="cx-new" onClick={p.onNew}><Plus aria-hidden="true" /> New chat</button>
+
+        <div className="cx-scroll">
+          <nav aria-label="Workspace" className="cx-nav">
+            {WORKSPACE.map(({ href, label, Icon }) => (
+              <Link key={href} href={href} className={href === '/assistant' ? 'on' : ''} aria-current={href === '/assistant' ? 'page' : undefined}><Icon aria-hidden="true" />{label}</Link>
+            ))}
+          </nav>
+
+          {signedIn && (
+            <section className="cx-hist" aria-label="Chat history">
+              <div className="cx-hist-head">
+                <button className="cx-hist-toggle" aria-expanded={histOpen} onClick={() => setHistOpen((v) => !v)}>
+                  <ChevronDown aria-hidden="true" className={histOpen ? '' : 'rot'} /> History
+                </button>
+                {histOpen && <button className="cx-icon sm" aria-label="Search chats" aria-pressed={searching} onClick={() => { setSearching((v) => !v); setQuery(''); }}><Search aria-hidden="true" /></button>}
+              </div>
+              {histOpen && (
+                <>
+                  {searching && <input className="cx-hist-search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search chats" aria-label="Search chats" />}
+                  <div className="cx-hist-list">
+                    {p.loading ? <p className="cx-muted">Loading chats…</p>
+                      : groups.length === 0 ? <p className="cx-muted">{query ? 'No chats match.' : 'No chats yet. Start one above.'}</p>
+                      : groups.map(([label, items]) => (
+                        <div key={label} className="cx-hist-group">
+                          <h4>{label}</h4>
+                          {items.map((s) => editing === s.id ? (
+                            <input key={s.id} className="cx-hist-edit" autoFocus value={draft} maxLength={80} aria-label="Chat title"
+                              onChange={(e) => setDraft(e.target.value)} onBlur={() => saveRename(s.id)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') saveRename(s.id); if (e.key === 'Escape') setEditing(null); }} />
+                          ) : (
+                            <div key={s.id} className={`cx-hist-item ${p.active === s.id ? 'on' : ''}`}>
+                              <button className="t" onClick={() => p.onOpen(s.id)} aria-current={p.active === s.id ? 'true' : undefined} title={s.title}>
+                                <MessageSquare aria-hidden="true" /><span>{s.title}</span>
+                              </button>
+                              <button className="a" aria-label={`Rename ${s.title}`} onClick={() => { setEditing(s.id); setDraft(s.title); }}><Pencil aria-hidden="true" /></button>
+                              <button className="a" aria-label={`Delete ${s.title}`} onClick={() => setConfirm(s)}><Trash2 aria-hidden="true" /></button>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                  </div>
+                  {!p.showingAll && p.total > (p.sessions?.length || 0) && <button className="cx-viewall" onClick={p.onViewAll}>View all ({p.total})</button>}
+                </>
+              )}
+            </section>
+          )}
+
+          <nav aria-label="AI tools" className="cx-nav">
+            <h4>AI Tools</h4>
+            {TOOLS.map(({ href, label, Icon }) => <Link key={href} href={href}><Icon aria-hidden="true" />{label}</Link>)}
+          </nav>
+        </div>
+
+        <div className="cx-foot">
+          <Link href="/settings" className="cx-foot-link"><Settings aria-hidden="true" /> Settings</Link>
+          {signedIn ? (
+            <div className="cx-user" ref={userRef}>
+              <button className="cx-user-btn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+                <span className="cx-avatar">{name[0]?.toUpperCase()}</span><span className="n">{name}</span><ChevronDown aria-hidden="true" />
+              </button>
+              {menu && (
+                <div className="cx-user-menu" role="menu">
+                  <Link role="menuitem" href="/profile"><User aria-hidden="true" /> Profile</Link>
+                  <Link role="menuitem" href="/saved-builds"><Bookmark aria-hidden="true" /> Saved Builds</Link>
+                  <button role="menuitem" onClick={async () => { await signOut(); router.push('/login'); }}><LogOut aria-hidden="true" /> Sign out</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link className="cx-new ghost" href="/login?returnTo=%2Fassistant">Sign in</Link>
+          )}
+        </div>
+      </aside>
+      {p.drawerOpen && <button className="cx-scrim" aria-label="Close menu" onClick={p.onCloseDrawer} />}
+
+      {confirm && (
+        <div className="cx-modal-wrap" role="presentation" onMouseDown={() => setConfirm(null)}>
+          <div className="cx-modal" role="alertdialog" aria-modal="true" aria-labelledby="del-t" aria-describedby="del-d" onMouseDown={(e) => e.stopPropagation()}>
+            <h3 id="del-t">Delete this chat?</h3>
+            <p id="del-d">&ldquo;{confirm.title}&rdquo; and all its messages will be deleted. This can&rsquo;t be undone.</p>
+            <div className="cx-modal-acts">
+              <button className="cx-btn" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
+              <button className="cx-btn danger" onClick={async () => { const id = confirm.id; setConfirm(null); await p.onDelete(id); }}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

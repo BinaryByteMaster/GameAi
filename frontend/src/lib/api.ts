@@ -133,6 +133,16 @@ export type Profile = {
   created_at: string;
 };
 
+export type AppNotification = {
+  id: string;
+  type: 'game_patch' | 'build_affected' | 'announcement';
+  title: string;
+  body: string | null;
+  target_path: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
 export type ChatSession = { id: string; title: string; game: string | null; patch: string | null; updated_at: string };
 export type Citation = { title: string; url?: string; provider: string; patch?: string };
 export type ChatMessage = {
@@ -156,7 +166,7 @@ export type BuildInput = {
 
 /** POST /chat and read the server-sent events. */
 export async function streamChat(
-  body: { message: string; game?: string; session_id?: string },
+  body: { message: string; game?: string; patch?: string; session_id?: string },
   on: { meta?: (m: { session_id: string; provider: string; mock: boolean }) => void; delta?: (t: string) => void; done?: (c: Citation[]) => void },
   signal?: AbortSignal,
 ) {
