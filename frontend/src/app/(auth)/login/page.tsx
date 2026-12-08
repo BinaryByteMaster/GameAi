@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { BarChart3, Eye, EyeOff, Gamepad2, Layers, Lock, LogIn, Mail, User } from 'lucide-react';
-import { authMode, supabase, useAuth } from '@/lib/auth';
+import { authMode, readAuthError, supabase, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 
 const GoogleIcon = () => (
@@ -40,6 +40,12 @@ function Login() {
     img.onload = () => setHasStrip(true);
     img.src = '/img/preview/login-strip.jpg';
   }, []);
+  useEffect(() => {
+    // Show why a social sign-in failed (from ?authError= or the provider's own error params).
+    const e = params.get('authError') || readAuthError();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read browser-only URL state after hydration
+    if (e) setMsg({ tone: 'err', text: `Sign-in didn't finish: ${e.slice(0, 200)}` });
+  }, [params]);
   useEffect(() => {
     if (ready && signedIn) router.replace(returnTo);
   }, [ready, signedIn, router, returnTo]);

@@ -26,6 +26,17 @@ async function currentToken(): Promise<string | null> {
 }
 setTokenGetter(currentToken);
 
+// Supabase reports OAuth failures as error / error_description in the query or hash.
+export function readAuthError(): string | null {
+  if (typeof window === 'undefined') return null;
+  for (const raw of [location.search.slice(1), location.hash.slice(1)]) {
+    const q = new URLSearchParams(raw);
+    const d = q.get('error_description') || q.get('error');
+    if (d) return d.replace(/\+/g, ' ').slice(0, 200);
+  }
+  return null;
+}
+
 type Me = { profile: Profile; email: string };
 type AuthState = {
   ready: boolean;
@@ -57,6 +68,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setMe(null);
     }
     setReady(true);
+  }, []);
+
+  useEffect(() => {
+    // A failed social sign-in comes back with error details in the URL (query or hash),
+    // wherever Supabase sends it. Show them on the login page instead of failing silently.
+    const authError = readAuthError();
+    if (authError && !location.pathname.startsWith('/login')) {
+      location.replace(`/login?authError=${encodeURIComponent(authError)}`);
+      return;
+    }
   }, []);
 
   useEffect(() => {
