@@ -10,10 +10,14 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- Users may not change their own birth date or plan directly through Supabase's REST API.
-CREATE OR REPLACE FUNCTION profiles_lock_fields() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION profiles_lock_fields() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   IF OLD.birth_date IS NOT NULL AND NEW.birth_date IS DISTINCT FROM OLD.birth_date THEN
     RAISE EXCEPTION 'birth_date is locked' USING ERRCODE = 'check_violation';
+  END IF;
+  -- Signed-in browser users (Supabase roles) can never change their own plan.
+  IF current_user IN ('authenticated', 'anon') AND NEW.plan IS DISTINCT FROM OLD.plan THEN
+    RAISE EXCEPTION 'plan can only be changed by the server' USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
