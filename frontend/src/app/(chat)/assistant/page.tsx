@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, Gamepad2, Layers, Menu, PanelLeftOpen, Paperclip, RefreshCw, Sparkles, Square, Swords, TrendingUp } from 'lucide-react';
+import { ArrowUp, Gamepad2, Layers, Menu, PanelLeft, Paperclip, RefreshCw, Sparkles, Square, Swords, TrendingUp } from 'lucide-react';
 import ChatSidebar from '@/components/chat/ChatSidebar';
 import Markdown from '@/components/chat/Markdown';
 import NotificationBell from '@/components/NotificationBell';
@@ -215,7 +215,7 @@ function Assistant() {
       <div className="cx-main">
         <header className="cx-head">
           <button className="cx-icon mob" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu aria-hidden="true" /></button>
-          {collapsed && <button className="cx-icon desk" onClick={toggleCollapse} aria-label="Expand sidebar" title="Expand sidebar"><PanelLeftOpen aria-hidden="true" /></button>}
+          {collapsed && <button className="cx-icon desk" onClick={toggleCollapse} aria-label="Expand sidebar" title="Expand sidebar"><PanelLeft aria-hidden="true" /></button>}
           <Link href="/" className="cx-head-logo mob" aria-label="GameAkashic AI home"><Logo size={28} /></Link>
           <h1 className="cx-tab"><Sparkles aria-hidden="true" /> AI Assistant</h1>
           <span className="cx-grow" />

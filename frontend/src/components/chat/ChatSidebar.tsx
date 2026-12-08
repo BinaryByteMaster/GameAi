@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BarChart3, BookOpen, Bookmark, Boxes, ChevronDown, ChevronsLeft, Compass, FlaskConical, Gamepad2, Home, Layers,
-  LogOut, MessageSquare, Pencil, Plus, Search, Settings, Trash2, User, Wand2, X,
+  BarChart3, BookOpen, Bookmark, Boxes, ChevronDown, Compass, FlaskConical, Gamepad2, Home, Layers,
+  LogOut, MessageSquare, PanelLeft, Pencil, Plus, Search, Settings, Trash2, User, Wand2, X,
 } from 'lucide-react';
 import type { ChatSession } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -96,7 +96,7 @@ export default function ChatSidebar(p: Props) {
       <aside className={`cx-side ${p.collapsed ? 'collapsed' : ''} ${p.drawerOpen ? 'open' : ''}`} aria-label="Sidebar">
         <div className="cx-brand">
           <Link href="/" className="cx-logo"><Logo size={34} /><b>GameAkashic <span>AI</span></b></Link>
-          <button className="cx-icon desk" onClick={p.onCollapse} aria-label="Collapse sidebar" title="Collapse sidebar"><ChevronsLeft aria-hidden="true" /></button>
+          <button className="cx-icon desk" onClick={p.onCollapse} aria-label="Collapse sidebar" title="Collapse sidebar"><PanelLeft aria-hidden="true" /></button>
           <button className="cx-icon mob" onClick={p.onCloseDrawer} aria-label="Close menu"><X aria-hidden="true" /></button>
         </div>
         <button className="cx-new" onClick={p.onNew}><Plus aria-hidden="true" /> New chat</button>

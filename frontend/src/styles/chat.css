@@ -35,10 +35,10 @@
 .cx-nav a.on { background: var(--c-surface2); color: var(--c-text); box-shadow: inset 2px 0 0 var(--c-accent); }
 .cx-nav a.on svg { color: var(--c-accent2); }
 
-.cx-hist { border-top: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); padding: 6px 0; display: flex; flex-direction: column; min-height: 0; }
+.cx-hist { padding: 6px 0; display: flex; flex-direction: column; min-height: 0; }
 .cx-hist-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 0; }
-.cx-hist-toggle { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); border-radius: 6px; }
-.cx-hist-toggle:hover { color: var(--c-text); }
+.cx .cx-hist-toggle { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); border-radius: 6px; }
+.cx .cx-hist-toggle:hover { color: var(--c-text); }
 .cx-hist-toggle svg { width: 14px; height: 14px; transition: transform .15s; } .cx-hist-toggle svg.rot { transform: rotate(-90deg); }
 .cx-hist-search, .cx-hist-edit { margin: 4px 8px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--c-border); background: var(--c-bg); outline: none; font-size: 14px; }
 .cx-hist-search:focus, .cx-hist-edit:focus { border-color: var(--c-accent); }
