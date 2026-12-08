@@ -9,13 +9,13 @@ import (
 )
 
 type Config struct {
-	Env          string // development | test | production
-	Port         string
-	DatabaseURL  string
-	CORSOrigins  []string
-	AutoMigrate  bool
-	SeedSamples  bool
-	BodyLimit    int64
+	Env         string // development | test | production
+	Port        string
+	DatabaseURL string
+	CORSOrigins []string
+	AutoMigrate bool
+	SeedSamples bool
+	BodyLimit   int64
 
 	// Supabase Auth. Tokens are verified with the project's JWKS (asymmetric keys)
 	// or, for projects still on the legacy shared secret, with SUPABASE_JWT_SECRET.

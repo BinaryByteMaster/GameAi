@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   BarChart3, Bookmark, BookOpen, Boxes, ChevronDown, Compass, FlaskConical, Gamepad2, Home, Layers, LogIn, LogOut,
-  Menu, MessageSquare, Search, Settings, User, Wand2,
+  Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, User, Wand2,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { Logo } from './ui';
@@ -34,6 +34,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const { signedIn, me, signOut, ready } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  // Desktop: hide the sidebar for a full-width page. Remembered on this device.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read a browser-only preference after hydration
+    setCollapsed(localStorage.getItem('gak.sidebar') === 'hidden');
+  }, []);
+  const toggleSidebar = () => setCollapsed((v) => {
+    localStorage.setItem('gak.sidebar', v ? 'shown' : 'hidden');
+    return !v;
+  });
   const searchRef = useRef<HTMLInputElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
@@ -68,8 +78,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const active = (n: NavItem) => (n.match ? n.match(path) : path === n.href || path.startsWith(n.href + '/'));
 
   return (
-    <div className={`app ${navOpen ? 'nav-open' : ''}`}>
+    <div className={`app ${navOpen ? 'nav-open' : ''} ${collapsed ? 'sb-collapsed' : ''}`}>
       <header className="topbar">
+        <button className="iconbtn sb-toggle" onClick={toggleSidebar} aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'} aria-pressed={collapsed} title={collapsed ? 'Show sidebar' : 'Hide sidebar (full screen)'}>
+          {collapsed ? <PanelLeftOpen className="i" /> : <PanelLeftClose className="i" />}
+        </button>
         <button className="iconbtn menu-btn" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen((v) => !v)}>
           <Menu className="i" />
         </button>

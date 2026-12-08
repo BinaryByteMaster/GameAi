@@ -128,6 +128,8 @@ export type Profile = {
   bio: string | null;
   preferences: Record<string, unknown>;
   is_public: boolean;
+  birth_date: string | null;
+  plan: 'free' | 'standard' | 'plus';
   created_at: string;
 };
 

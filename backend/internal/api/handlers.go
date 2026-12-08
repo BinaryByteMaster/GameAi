@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -328,7 +329,26 @@ func (s *Server) patchMe(c *gin.Context) {
 			return
 		}
 	}
+	if in.BirthDate != nil {
+		d, err := time.Parse("2006-01-02", *in.BirthDate)
+		now := time.Now().UTC()
+		switch {
+		case err != nil:
+			httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "Date of birth must be a date like 2004-05-31")
+			return
+		case d.Year() < 1900 || d.After(now):
+			httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "Date of birth is not a real date")
+			return
+		case d.AddDate(13, 0, 0).After(now):
+			httpx.Fail(c, http.StatusUnprocessableEntity, "too_young", "You must be at least 13 to use GameAkashic AI")
+			return
+		}
+	}
 	p, err := s.Store.UpdateProfile(c.Request.Context(), viewerID(c), in)
+	if errors.Is(err, store.ErrLocked) {
+		httpx.Fail(c, http.StatusConflict, "birth_date_locked", "Date of birth is already set and can't be changed")
+		return
+	}
 	if err != nil {
 		s.storeErr(c, err)
 		return

@@ -18,6 +18,8 @@ type Profile struct {
 	Bio         *string         `json:"bio"`
 	Preferences json.RawMessage `json:"preferences"`
 	IsPublic    bool            `json:"is_public"`
+	BirthDate   *string         `json:"birth_date"`
+	Plan        string          `json:"plan"`
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
@@ -36,8 +38,8 @@ func (s *Store) EnsureProfile(ctx context.Context, id uuid.UUID, name string) er
 
 func (s *Store) GetProfile(ctx context.Context, id uuid.UUID) (Profile, error) {
 	var p Profile
-	err := s.DB.QueryRow(ctx, `SELECT id, display_name, avatar_url, bio, preferences, is_public, created_at FROM profiles WHERE id = $1`, id).
-		Scan(&p.ID, &p.DisplayName, &p.AvatarURL, &p.Bio, &p.Preferences, &p.IsPublic, &p.CreatedAt)
+	err := s.DB.QueryRow(ctx, `SELECT id, display_name, avatar_url, bio, preferences, is_public, to_char(birth_date, 'YYYY-MM-DD'), plan, created_at FROM profiles WHERE id = $1`, id).
+		Scan(&p.ID, &p.DisplayName, &p.AvatarURL, &p.Bio, &p.Preferences, &p.IsPublic, &p.BirthDate, &p.Plan, &p.CreatedAt)
 	return p, notFound(err)
 }
 
@@ -46,9 +48,23 @@ type ProfilePatch struct {
 	Bio         *string          `json:"bio"`
 	IsPublic    *bool            `json:"is_public"`
 	Preferences *json.RawMessage `json:"preferences"`
+	// BirthDate (YYYY-MM-DD) can be set only while it is empty.
+	BirthDate *string `json:"birth_date"`
 }
 
+// ErrLocked means the field was already set and cannot change.
+var ErrLocked = fmt.Errorf("locked")
+
 func (s *Store) UpdateProfile(ctx context.Context, id uuid.UUID, p ProfilePatch) (Profile, error) {
+	if p.BirthDate != nil {
+		tag, err := s.DB.Exec(ctx, `UPDATE profiles SET birth_date = $2::date WHERE id = $1 AND (birth_date IS NULL OR birth_date = $2::date)`, id, *p.BirthDate)
+		if err != nil {
+			return Profile{}, err
+		}
+		if tag.RowsAffected() == 0 {
+			return Profile{}, ErrLocked
+		}
+	}
 	_, err := s.DB.Exec(ctx, `UPDATE profiles SET
 	  display_name = COALESCE($2, display_name), bio = COALESCE($3, bio), is_public = COALESCE($4, is_public),
 	  preferences = COALESCE($5, preferences), updated_at = now() WHERE id = $1`,

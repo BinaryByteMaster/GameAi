@@ -268,6 +268,30 @@ func TestProfile(t *testing.T) {
 	if body["profile"].(map[string]any)["display_name"] != "KatGG" {
 		t.Fatalf("profile: %v", body)
 	}
+	if p := body["profile"].(map[string]any); p["plan"] != "free" || p["birth_date"] != nil {
+		t.Fatalf("new profile should be free with no birth date: %v", p)
+	}
+
+	// Date of birth: validated, set once, then locked.
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"birth_date": "31-05-2004"})
+	expect(t, code, 422, body)
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"birth_date": time.Now().AddDate(-5, 0, 0).Format("2006-01-02")})
+	expect(t, code, 422, body)
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"birth_date": "2004-05-31"})
+	expect(t, code, 200, body)
+	if body["profile"].(map[string]any)["birth_date"] != "2004-05-31" {
+		t.Fatalf("birth date: %v", body)
+	}
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"birth_date": "2000-01-01", "display_name": "Changed"})
+	expect(t, code, 409, body)
+	code, body = e.do("GET", "/me", tok, nil)
+	expect(t, code, 200, body)
+	if p := body["profile"].(map[string]any); p["birth_date"] != "2004-05-31" || p["display_name"] != "KatGG" {
+		t.Fatalf("locked update must change nothing: %v", p)
+	}
+	// Plan can't be set through the API.
+	code, body = e.do("PATCH", "/me", tok, map[string]any{"plan": "plus"})
+	expect(t, code, 400, body)
 }
 
 func TestChatStreamsMockAndIsPrivate(t *testing.T) {

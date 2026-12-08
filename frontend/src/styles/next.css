@@ -121,3 +121,34 @@ svg.i.tiny { width: 13px; height: 13px; } svg.i.sm { width: 16px; height: 16px; 
 @media (max-width: 900px) { .app .sidebar { background: #061426; z-index: 50; } }
 .hist2 button { display: flex; align-items: center; gap: 8px; }
 .hist2 .panel-h { padding: 4px 4px 8px; }
+
+/* Collapsible sidebar (desktop): full-width pages, like a chat app's side panel toggle */
+.sb-toggle { flex: none; margin-right: -14px; }
+.app.sb-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.app.sb-collapsed .sidebar { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+.app.sb-collapsed .brand { width: auto; margin-right: 24px; }
+#main { grid-column: 2; min-width: 0; }
+.app .sidebar { transition: padding .2s; }
+@media (max-width: 860px) { .sb-toggle { display: none !important; } .app.sb-collapsed { grid-template-columns: minmax(0, 1fr); } .app.sb-collapsed .sidebar { visibility: visible; padding: 18px 16px 24px; } #main { grid-column: 1; } }
+/* Plans */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 18px; }
+.plan { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(4, 12, 32, .6); }
+.plan.current { border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(63, 210, 255, .3), 0 0 26px rgba(0, 217, 255, .15); }
+.plan.plus { background: linear-gradient(160deg, rgba(0, 123, 255, .16), rgba(4, 12, 32, .6) 60%); }
+.plan h3 { font: 700 22px/1.1 var(--font-head), sans-serif; display: flex; align-items: center; gap: 8px; }
+.plan .price { font-size: 15px; color: #cfe0ff; } .plan .price b { font: 700 28px var(--font-head), sans-serif; color: #fff; }
+.plan ul { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; flex: 1; }
+.plan li { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; color: #dbe7ff; } .plan li svg { width: 17px; height: 17px; color: var(--cyan); flex: none; margin-top: 2px; }
+.plan .tag { position: absolute; top: 14px; right: 14px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--cyan); color: var(--cyan); }
+.form label span.dob-locked { display: flex !important; flex-direction: row; align-items: center; gap: 10px; color: var(--muted); }
+.dob-locked .input { flex: 1; }
+@media (max-width: 1000px) { .plans { grid-template-columns: 1fr; } }
+/* Scrollbars blend into the page: navy track, slim subtle thumb */
+html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; }
+* { scrollbar-color: rgba(70, 120, 190, .35) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #030B18; }
+* ::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(70, 120, 190, .35); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(63, 210, 255, .5); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }

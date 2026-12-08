@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { Check, Crown, Lock, Sparkles, Zap } from 'lucide-react';
 import { ErrorState, PageHeader, Panel, SignInPrompt, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { authMode, useAuth } from '@/lib/auth';
@@ -22,9 +23,11 @@ function SettingsForm() {
   const [isPublic, setIsPublic] = useState(me!.profile.is_public);
   const [defaultGame, setDefaultGame] = useState(String(me!.profile.preferences?.default_game || ''));
   const [saved, setSaved] = useState(false);
+  const lockedDob = me!.profile.birth_date;
+  const [dob, setDob] = useState('');
 
   const save = useMutation({
-    mutationFn: () => api('/me', { method: 'PATCH', json: { display_name: name, bio, is_public: isPublic, preferences: { ...me?.profile.preferences, default_game: defaultGame } } }),
+    mutationFn: () => api('/me', { method: 'PATCH', json: { display_name: name, bio, is_public: isPublic, preferences: { ...me?.profile.preferences, default_game: defaultGame }, ...(!lockedDob && dob ? { birth_date: dob } : {}) } }),
     onSuccess: async () => { await refresh(); setSaved(true); },
   });
 
@@ -36,6 +39,17 @@ function SettingsForm() {
           <div className="form pad">
             <label><span>Display name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required /></label>
             <label><span>Email</span><input className="input" value={me?.email || ''} disabled /></label>
+            {lockedDob ? (
+              <label><span>Date of birth</span>
+                <span className="dob-locked"><input className="input" value={new Date(lockedDob + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} disabled aria-describedby="dob-note" /><Lock className="i sm" aria-hidden="true" /></span>
+                <small id="dob-note" className="muted">Your date of birth can&rsquo;t be changed.</small>
+              </label>
+            ) : (
+              <label><span>Date of birth</span>
+                <input className="input" type="date" value={dob} max={new Date().toISOString().slice(0, 10)} min="1900-01-01" onChange={(e) => setDob(e.target.value)} aria-describedby="dob-note" />
+                <small id="dob-note" className="muted">You can set this once. After you save it, it can&rsquo;t be changed.</small>
+              </label>
+            )}
             <label><span>Bio</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} /></label>
             <small className="muted">Signed in with {authMode === 'supabase' ? 'Supabase' : 'the local development sign-in'}.</small>
           </div>
@@ -59,6 +73,37 @@ function SettingsForm() {
           </div>
         </Panel>
       </form>
+      <Plans current={me!.profile.plan} />
     </>
+  );
+}
+
+const PLANS = [
+  { id: 'free', name: 'Free', Icon: Zap, price: '$0', note: 'forever',
+    features: ['Ask AI', 'Game Hub, items and guides', 'Create, publish and copy builds', 'Saved Builds from other players'] },
+  { id: 'standard', name: 'Standard', Icon: Sparkles, price: null, note: 'per month',
+    features: ['Everything in Free', 'More AI questions', 'Build Optimizer runs', 'Priority support'] },
+  { id: 'plus', name: 'Plus', Icon: Crown, price: null, note: 'per month',
+    features: ['Everything in Standard', 'Highest AI limits', 'Simulator and Meta Analyzer', 'Early access to new games'] },
+] as const;
+
+/** Plan tiers. Display only: paid plans are not on sale yet. */
+function Plans({ current }: { current: string }) {
+  return (
+    <Panel title="Your plan">
+      <div className="plans">
+        {PLANS.map((p) => (
+          <div key={p.id} className={`plan ${p.id} ${current === p.id ? 'current' : ''}`}>
+            {current === p.id ? <span className="tag">Current plan</span> : <span className="tag" style={{ borderColor: '#f5b544', color: '#f5b544' }}>Coming soon</span>}
+            <h3><p.Icon className="i" /> {p.name}</h3>
+            <div className="price">{p.price ? <><b>{p.price}</b> {p.note}</> : <span className="muted">Price to be announced</span>}</div>
+            <ul>{p.features.map((f) => <li key={f}><Check aria-hidden="true" />{f}</li>)}</ul>
+            {current === p.id
+              ? <button className="btn-ghost" disabled>Your plan</button>
+              : <button className="btn-primary" disabled title="Paid plans are not available yet">Upgrade to {p.name}</button>}
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
