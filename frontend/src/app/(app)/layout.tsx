@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Shell from '@/components/Shell';
+import '@/styles/chat.css';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (

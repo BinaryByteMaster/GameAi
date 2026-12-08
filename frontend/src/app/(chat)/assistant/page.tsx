@@ -207,9 +207,12 @@ function Assistant() {
   return (
     <div className={`cx ${collapsed ? 'side-collapsed' : ''}`}>
       <ChatSidebar
-        sessions={sessions.data?.data} loading={sessions.isLoading} total={sessions.data?.total || 0}
-        active={session} onOpen={(id) => open(id)} onNew={newChat} onRename={rename} onDelete={remove}
-        onViewAll={() => setShowAll(true)} showingAll={showAll}
+        history={{
+          sessions: sessions.data?.data, loading: sessions.isLoading, total: sessions.data?.total || 0,
+          active: session, onOpen: (id) => open(id), onRename: rename, onDelete: remove,
+          onViewAll: () => setShowAll(true), showingAll: showAll,
+        }}
+        onNew={newChat}
         collapsed={collapsed} onCollapse={toggleCollapse} drawerOpen={drawer} onCloseDrawer={() => setDrawer(false)}
       />
       <div className="cx-main">

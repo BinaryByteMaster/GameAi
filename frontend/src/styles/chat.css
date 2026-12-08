@@ -6,9 +6,9 @@
   background: var(--c-bg); color: var(--c-text); font-family: var(--font-body), Inter, system-ui, sans-serif; font-size: 15px;
 }
 .cx.side-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
-.cx button, .cx a, .cx select, .cx textarea, .cx input { font: inherit; color: inherit; }
-.cx :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-.cx svg { width: 18px; height: 18px; flex: none; }
+:where(.cx) :where(button, a, select, textarea, input) { font: inherit; color: inherit; }
+:where(.cx) :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+:where(.cx-side, .cx-head, .cx-body, .cx-dock, .cx-modal) svg { width: 18px; height: 18px; flex: none; }
 .cx-loading { position: fixed; inset: 0; display: grid; place-items: center; background: #081322; color: #94A3B8; }
 .cx-grow { flex: 1; }
 .cx-muted { color: var(--c-muted); font-size: 13.5px; padding: 6px 12px; }
@@ -179,3 +179,24 @@
   .cx-empty > p { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .cx-side { transition: none; } }
+
+/* Shared shell (every page except Ask AI): same sidebar, but the page scrolls the window. */
+.cx.cx-shell { position: relative; inset: auto; z-index: auto; min-height: 100vh; align-items: start; }
+.cx-shell .cx-side { position: sticky; top: 0; height: 100vh; }
+.cx-shell .cx-main { min-height: 100vh; }
+.cx-shell .cx-head { position: sticky; top: 0; z-index: 40; background: rgba(8, 19, 34, .94); backdrop-filter: blur(8px); }
+.cx-shell #main { flex: 1; }
+.cx-shell > .cx-main > footer.legal { margin: 0 28px 24px 22px; }
+.cx-shell .cx-nav a.on, .cx-foot-link.on { background: var(--c-surface2); color: var(--c-text); }
+.cx-foot-link.on { box-shadow: inset 2px 0 0 var(--c-accent); }
+.cx-ask { display: flex; align-items: center; gap: 10px; height: 40px; flex: 0 1 520px; min-width: 0; padding: 0 12px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-surface); }
+.cx-ask:focus-within { border-color: var(--c-accent); }
+.cx-ask svg { color: var(--c-muted); width: 17px; height: 17px; }
+.cx-ask input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14.5px; }
+.cx-ask input::placeholder { color: #7B8BA3; }
+.cx-ask kbd { font: 500 12px var(--font-body), sans-serif; color: var(--c-muted); border: 1px solid var(--c-border); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+@media (max-width: 900px) {
+  .cx-shell .cx-side { position: fixed; height: auto; }
+  .cx-shell > .cx-main > footer.legal { margin: 0 14px 20px; }
+}
+@media (max-width: 640px) { .cx-ask { display: none; } }
