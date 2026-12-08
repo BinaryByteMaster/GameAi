@@ -12,11 +12,8 @@ const GoogleIcon = () => (
 const DiscordIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#5865f2" d="M19.3 5.3A17 17 0 0015 4l-.5 1a15.6 15.6 0 00-5 0L9 4a17 17 0 00-4.3 1.3C2 9.4 1.3 13.4 1.6 17.3A17 17 0 006.9 20l1.1-1.8a11 11 0 01-1.7-.8l.4-.3a12 12 0 0010.6 0l.4.3a11 11 0 01-1.7.8l1.1 1.8a17 17 0 005.3-2.7c.4-4.6-.7-8.5-3.1-12zM8.5 14.9c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm7 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z" /></svg>
 );
-const SteamIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-10 9.2l5.4 2.2a2.8 2.8 0 011.6-.5h.2l2.4-3.5v-.1a3.8 3.8 0 113.8 3.8h-.1L11.9 15.6v.2a2.8 2.8 0 01-5.6.5L2.4 14.7A10 10 0 1012 2zM8.3 17.2l-1.2-.5a2.1 2.1 0 103.8-1.7 2.1 2.1 0 00-1.6-1.3 2.1 2.1 0 00-1.2.2l1.3.5a1.6 1.6 0 01-1.1 2.8zm9.8-7a2.5 2.5 0 10-2.5 2.5 2.5 2.5 0 002.5-2.5zm-4.4 0a1.9 1.9 0 111.9 1.9 1.9 1.9 0 01-1.9-1.9z" /></svg>
-);
-const AppleIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z" /></svg>
+const FacebookIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877F2" /><path fill="#fff" d="M13.4 22.9v-7.6h2.6l.4-3h-3V10.4c0-.9.3-1.5 1.5-1.5h1.6V6.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.7v3h2.6v7.5c1 .2 2.1.2 3.1.1z" /></svg>
 );
 
 function safeReturn(r: string | null) {
@@ -62,7 +59,7 @@ function Login() {
     else if (mode === 'signup' && !res.data.session) setMsg({ tone: 'info', text: 'Check your email to confirm your account, then log in.' });
   }
 
-  async function oauth(provider: 'google' | 'discord' | 'apple') {
+  async function oauth(provider: 'google' | 'discord' | 'facebook') {
     if (!supabase) return;
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/login?returnTo=${encodeURIComponent(returnTo)}` } });
     if (error) setMsg({ tone: 'err', text: error.message });
@@ -132,8 +129,7 @@ function Login() {
           <div className="socials">
             <button type="button" className="soc" onClick={() => oauth('google')} aria-disabled={!live} disabled={!live} aria-label="Continue with Google" title="Google"><GoogleIcon /></button>
             <button type="button" className="soc" onClick={() => oauth('discord')} aria-disabled={!live} disabled={!live} aria-label="Continue with Discord" title="Discord"><DiscordIcon /></button>
-            <button type="button" className="soc" aria-disabled="true" disabled aria-label="Steam sign-in coming later" title="Steam sign-in is coming later (Supabase has no built-in Steam provider)"><SteamIcon /></button>
-            <button type="button" className="soc" onClick={() => oauth('apple')} aria-disabled={!live} disabled={!live} aria-label="Continue with Apple" title="Apple"><AppleIcon /></button>
+            <button type="button" className="soc" onClick={() => oauth('facebook')} aria-disabled={!live} disabled={!live} aria-label="Continue with Facebook" title="Facebook"><FacebookIcon /></button>
           </div>
 
           <p className="switch">

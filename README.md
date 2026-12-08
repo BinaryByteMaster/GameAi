@@ -32,12 +32,12 @@ Without a Supabase project, the sign-in page offers a **development sign-in** (`
 
 ## Sign-in (Supabase)
 
-1. The project **GameAkashic AI** (`fknmvbcnrgznqnxcdhvw`, Singapore, free plan) already has the tables, privacy rules and sample data. In **Authentication > Providers**, turn on Email, Google, Discord and Apple as you need them.
+1. The project **GameAkashic AI** (`fknmvbcnrgznqnxcdhvw`, Singapore, free plan) already has the tables, privacy rules and sample data. In **Authentication > Providers**, turn on Email, Google, Discord and Facebook as you need them.
 2. Add `http://localhost:3000/login` to the allowed redirect URLs.
 3. In `.env`, set `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Set `DEV_LOGIN=false`.
 4. To keep data in Supabase Postgres, set `DATABASE_URL` to the project's connection string. Migrations run on start.
 
-The API verifies every token's signature (project JWKS, or the legacy JWT secret), issuer, audience and expiry, and takes the user id only from the token. Steam isn't a built-in Supabase provider, so Steam sign-in comes later.
+The API verifies every token's signature (project JWKS, or the legacy JWT secret), issuer, audience and expiry, and takes the user id only from the token.
 
 ## Tests
 

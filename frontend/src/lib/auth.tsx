@@ -1,7 +1,7 @@
 'use client';
 
 // Sign-in state. With NEXT_PUBLIC_SUPABASE_URL set, Supabase Auth handles email,
-// Google, Discord and Apple. Without it (local development), the API's dev
+// Google, Discord and Facebook. Without it (local development), the API's dev
 // sign-in issues a short-lived token so the app can still be tried.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';

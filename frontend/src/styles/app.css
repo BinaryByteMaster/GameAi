@@ -357,7 +357,6 @@ main { padding: 14px 28px 32px 22px; min-width: 0; }
 .login-card h2 { font-size: 34px; } .login-card > p { color: #cfe0ff; margin: 4px 0 26px; }
 .oauth { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; margin-bottom: 12px; transition: .15s; }
 .oauth.google { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; }
-.oauth.apple { background: #000; color: #fff; border: 1px solid #555; }
 .oauth:hover { transform: translateY(-1px); box-shadow: 0 0 18px rgba(63, 210, 255, .45); }
 .oauth svg { width: 22px; height: 22px; }
 .oauth.off { opacity: .55; }
@@ -569,7 +568,7 @@ img.brandmark { display: block; object-fit: contain; filter: drop-shadow(0 0 10p
 .socials { display: flex; justify-content: center; gap: 18px; }
 .soc { width: 84px; height: 54px; display: grid; place-items: center; border-radius: 14px; background: rgba(6, 14, 34, .8); border: 1px solid rgba(110, 150, 220, .4); transition: .15s; }
 .soc svg { width: 28px; height: 28px; }
-.soc.discord svg { color: #5865f2; } .soc.steam svg { color: #fff; } .soc.apple svg { color: #fff; }
+.soc.discord svg { color: #5865f2; } 
 .soc:hover { border-color: var(--cyan); box-shadow: 0 0 16px rgba(63, 210, 255, .45); transform: translateY(-2px); }
 .soc.off { opacity: .5; }
 .auth-card .setup-hint { margin: 12px 0 0; }

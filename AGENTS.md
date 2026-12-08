@@ -81,5 +81,5 @@ Working end-to-end feature, tests passing, no fake data presented as real, autho
 - 2026-12-07: Express app removed; replaced by `backend/` (Go/Gin, pgx, migrations 0001-0003, Supabase JWT verify, dev login, mock AI SSE) and `frontend/` (Next.js 16, all routes, approved design).
 - P1 done: all routes render with labeled sample data; no local-AI UI. P2 done: 5 integration tests (auth rejection, cross-user denial, build CRUD/versions, chat privacy) pass on Postgres 16.
 - P0: Compose, .env.example, Makefile, CI written; db + migrations verified on pgvector image; Docker image builds and CI not yet run here.
-- Open decisions for Kat: Supabase project keys, AI provider (P4), Steam sign-in (not a built-in Supabase provider).
+- Open decisions for Kat: Supabase project keys, AI provider (P4).
 - Next: P0 CI green, then P3 LoL Data Dragon collector.
