@@ -79,6 +79,7 @@ type Build struct {
 	Assumptions json.RawMessage `json:"assumptions"`
 	Owner       BuildOwner      `json:"owner"`
 	IsOwner     bool            `json:"is_owner"`
+	IsSaved     bool            `json:"is_saved"`
 	ForkedFrom  *uuid.UUID      `json:"forked_from"`
 	PublishedAt *time.Time      `json:"published_at"`
 	CreatedAt   time.Time       `json:"created_at"`
@@ -130,6 +131,32 @@ func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID)
 	idx := map[uuid.UUID]int{}
 	for i, v := range versionIDs {
 		idx[v] = i
+	}
+	if viewer != uuid.Nil {
+		ids := make([]uuid.UUID, len(out))
+		for i := range out {
+			ids[i] = out[i].ID
+		}
+		srows, err := s.DB.Query(ctx, `SELECT build_id FROM saved_builds WHERE user_id = $1 AND build_id = ANY($2)`, viewer, ids)
+		if err != nil {
+			return nil, err
+		}
+		saved := map[uuid.UUID]bool{}
+		for srows.Next() {
+			var id uuid.UUID
+			if err := srows.Scan(&id); err != nil {
+				srows.Close()
+				return nil, err
+			}
+			saved[id] = true
+		}
+		srows.Close()
+		if err := srows.Err(); err != nil {
+			return nil, err
+		}
+		for i := range out {
+			out[i].IsSaved = saved[out[i].ID]
+		}
 	}
 	irows, err := s.DB.Query(ctx, `SELECT build_version_id, position, item_id, item_name FROM build_items
 	  WHERE build_version_id = ANY($1) ORDER BY build_version_id, position`, versionIDs)
@@ -188,6 +215,47 @@ func (s *Store) ListMyBuilds(ctx context.Context, owner uuid.UUID, limit, offset
 		return nil, 0, err
 	}
 	list, err := s.scanBuilds(ctx, rows, owner)
+	return list, total, err
+}
+
+// SaveBuild bookmarks a build the user may see (public, or their own).
+func (s *Store) SaveBuild(ctx context.Context, id, user uuid.UUID) error {
+	tag, err := s.DB.Exec(ctx, `INSERT INTO saved_builds (user_id, build_id)
+	  SELECT $2, b.id FROM builds b WHERE b.id = $1 AND (b.visibility = 'public' OR b.owner_id = $2)
+	  ON CONFLICT DO NOTHING`, id, user)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		var exists bool
+		if err := s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM saved_builds WHERE user_id = $1 AND build_id = $2)`, user, id).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return ErrNotFound
+		}
+	}
+	return nil
+}
+
+// UnsaveBuild removes a bookmark. Removing one that is not there is fine.
+func (s *Store) UnsaveBuild(ctx context.Context, id, user uuid.UUID) error {
+	_, err := s.DB.Exec(ctx, `DELETE FROM saved_builds WHERE user_id = $1 AND build_id = $2`, user, id)
+	return err
+}
+
+// ListSavedBuilds lists the user's bookmarks that they can still see, newest save first.
+func (s *Store) ListSavedBuilds(ctx context.Context, user uuid.UUID, limit, offset int) ([]Build, int, error) {
+	where := ` JOIN saved_builds sb ON sb.build_id = b.id AND sb.user_id = $1 WHERE (b.visibility = 'public' OR b.owner_id = $1)`
+	var total int
+	if err := s.DB.QueryRow(ctx, `SELECT count(*) FROM builds b`+where, user).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.DB.Query(ctx, buildSelect+where+` ORDER BY sb.created_at DESC LIMIT $2 OFFSET $3`, user, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	list, err := s.scanBuilds(ctx, rows, user)
 	return list, total, err
 }
 

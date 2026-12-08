@@ -37,4 +37,7 @@ export const usePublicBuilds = (game = '', q = '', page = 1) =>
 export const useMyBuilds = (enabled: boolean) =>
   useQuery({ queryKey: ['my-builds'], queryFn: () => api<List<Build>>('/me/builds?per_page=100'), enabled });
 
+export const useSavedBuilds = (enabled: boolean, page = 1) =>
+  useQuery({ queryKey: ['saved-builds', page], queryFn: () => api<List<Build>>(`/me/saved-builds?per_page=12&page=${page}`), enabled });
+
 export const useBuild = (id: string) => useQuery({ queryKey: ['build', id], queryFn: () => api<Build>(`/builds/${id}`), enabled: !!id });

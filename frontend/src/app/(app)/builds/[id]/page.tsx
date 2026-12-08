@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle, Copy, Link2, Pencil } from 'lucide-react';
+import SaveButton from '@/components/SaveButton';
 import { ErrorState, Note, PageHeader, Panel, Skeleton } from '@/components/ui';
 import { api, type Build } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -34,6 +35,7 @@ export default function BuildPage() {
           </button>
         )}
         {b.is_owner && <Link className="btn-ghost" href={`/my-builds?edit=${b.id}`}><Pencil className="i sm" /> Edit</Link>}
+        {signedIn && !b.is_owner && <SaveButton b={b} />}
         {signedIn && <button className="btn-primary" disabled={dup.isPending} onClick={() => dup.mutate()}><Copy className="i sm" /> Duplicate</button>}
       </PageHeader>
       {b.is_stale && <Note tone="warn"><AlertTriangle className="i tiny" /> Saved on patch {b.patch}, which is no longer current. Item stats may have changed.</Note>}

@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Copy, Search } from 'lucide-react';
 import BuildCard from '@/components/BuildCard';
+import SaveButton from '@/components/SaveButton';
 import { Empty, ErrorState, Note, PageHeader, Pager, Skeleton } from '@/components/ui';
 import { api, type Build } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -45,6 +46,7 @@ function Explore() {
             <div className="grid3">
               {builds.data!.data.map((b) => (
                 <BuildCard key={b.id} b={b}>
+                  {signedIn && !b.is_owner && <SaveButton b={b} small />}
                   {signedIn && !b.is_owner && (
                     <button className="btn-ghost sm" disabled={copy.isPending} onClick={() => copy.mutate(b.id)}><Copy className="i sm" /> Copy to my builds</button>
                   )}

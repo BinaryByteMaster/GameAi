@@ -114,6 +114,7 @@ export type Build = {
   assumptions: Record<string, unknown>;
   owner: { id: string; display_name: string };
   is_owner: boolean;
+  is_saved: boolean;
   forked_from: string | null;
   published_at: string | null;
   created_at: string;

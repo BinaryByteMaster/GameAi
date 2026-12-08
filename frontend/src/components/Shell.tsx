@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  BarChart3, BookOpen, Boxes, ChevronDown, Compass, FlaskConical, Gamepad2, Home, Layers, LogIn, LogOut,
+  BarChart3, Bookmark, BookOpen, Boxes, ChevronDown, Compass, FlaskConical, Gamepad2, Home, Layers, LogIn, LogOut,
   Menu, MessageSquare, Search, Settings, User, Wand2,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -35,6 +35,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const userRef = useRef<HTMLDivElement>(null);
 
   const [lastPath, setLastPath] = useState(path);
   if (path !== lastPath) {
@@ -49,7 +50,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       }
       if (e.key === 'Escape') setMenuOpen(false);
     };
-    const onClick = () => setMenuOpen(false);
+    // React's root is the document in the App Router, so stopPropagation can't keep this
+    // listener from firing: ignore clicks inside the account menu instead.
+    const onClick = (e: MouseEvent) => {
+      if (userRef.current && e.target instanceof Node && userRef.current.contains(e.target)) return;
+      setMenuOpen(false);
+    };
     document.addEventListener('keydown', onKey);
     document.addEventListener('click', onClick);
     return () => {
@@ -89,7 +95,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </form>
         <div className="hright">
           {!ready ? null : signedIn ? (
-            <div className="user">
+            <div className="user" ref={userRef}>
               <button
                 className="user-btn"
                 aria-haspopup="true"
@@ -107,6 +113,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 <div className="user-menu" onClick={(e) => e.stopPropagation()}>
                   <div className="um-head"><b>{name}</b><small>{me?.email}</small></div>
                   <Link href="/profile" onClick={() => setMenuOpen(false)}><User className="i" /> Profile</Link>
+                  <Link href="/saved-builds" onClick={() => setMenuOpen(false)}><Bookmark className="i" /> Saved Builds</Link>
                   <Link href="/settings" onClick={() => setMenuOpen(false)}><Settings className="i" /> Settings</Link>
                   <button onClick={async () => { setMenuOpen(false); await signOut(); router.push('/login'); }}>
                     <LogOut className="i" /> Sign out
@@ -131,10 +138,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             ))}
           </div>
         ))}
-        <div className="nav-group">
-          <Link href="/profile" className={path === '/profile' ? 'active' : ''}><User className="i" /><span>Profile</span></Link>
-          <Link href="/settings" className={path === '/settings' ? 'active' : ''}><Settings className="i" /><span>Settings</span></Link>
-        </div>
       </nav>
       <button className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} />
 

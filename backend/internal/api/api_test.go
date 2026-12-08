@@ -310,3 +310,50 @@ func TestChatStreamsMockAndIsPrivate(t *testing.T) {
 		t.Fatalf("Bob must not see Alice's chats: %v", body)
 	}
 }
+
+func TestSavedBuilds(t *testing.T) {
+	e := setup(t)
+	alice, bob := e.token("Alice"), e.token("Bob")
+	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "league-of-legends", "title": "Burst Ahri", "items": []string{"Void Staff"}})
+	expect(t, code, 201, body)
+	id := body["id"].(string)
+
+	// Private build: Bob cannot save it, and an anonymous user cannot save at all.
+	code, body = e.do("PUT", "/builds/"+id+"/save", bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("PUT", "/builds/"+id+"/save", "", nil)
+	expect(t, code, 401, body)
+
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, nil)
+	expect(t, code, 200, body)
+	for i := 0; i < 2; i++ { // saving twice is fine
+		code, body = e.do("PUT", "/builds/"+id+"/save", bob, nil)
+		expect(t, code, 204, body)
+	}
+	code, body = e.do("GET", "/builds/"+id, bob, nil)
+	expect(t, code, 200, body)
+	if body["is_saved"] != true {
+		t.Fatalf("expected is_saved for Bob: %v", body)
+	}
+	code, body = e.do("GET", "/me/saved-builds", bob, nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 1 {
+		t.Fatalf("expected one saved build: %v", body)
+	}
+	// Alice's saved list is separate.
+	code, body = e.do("GET", "/me/saved-builds", alice, nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 0 {
+		t.Fatalf("Alice should have no saved builds: %v", body)
+	}
+	// Going private hides it from Bob's saved list.
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": false})
+	expect(t, code, 200, body)
+	code, body = e.do("GET", "/me/saved-builds", bob, nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 0 {
+		t.Fatalf("private build should drop out: %v", body)
+	}
+	code, body = e.do("DELETE", "/builds/"+id+"/save", bob, nil)
+	expect(t, code, 204, body)
+}

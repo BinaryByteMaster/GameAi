@@ -143,6 +143,40 @@ func (s *Server) myBuilds(c *gin.Context) {
 	c.JSON(http.StatusOK, httpx.NewList(list, p, total))
 }
 
+func (s *Server) savedBuilds(c *gin.Context) {
+	p := httpx.Paging(c)
+	list, total, err := s.Store.ListSavedBuilds(c.Request.Context(), viewerID(c), p.PerPage, p.Offset)
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
+	c.JSON(http.StatusOK, httpx.NewList(list, p, total))
+}
+
+func (s *Server) saveBuild(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	if err := s.Store.SaveBuild(c.Request.Context(), id, viewerID(c)); err != nil {
+		s.storeErr(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (s *Server) unsaveBuild(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	if err := s.Store.UnsaveBuild(c.Request.Context(), id, viewerID(c)); err != nil {
+		s.storeErr(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 func bindStrict(c *gin.Context, v any) bool {
 	dec := json.NewDecoder(c.Request.Body)
 	dec.DisallowUnknownFields()
