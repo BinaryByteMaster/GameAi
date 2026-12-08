@@ -60,6 +60,7 @@ func (s *Server) Router() *gin.Engine {
 	me := v1.Group("", auth.Required(), s.ensureProfile)
 	me.GET("/me", s.getMe)
 	me.PATCH("/me", s.patchMe)
+	me.DELETE("/me", s.deleteMe)
 	me.GET("/me/builds", s.myBuilds)
 	me.GET("/me/saved-builds", s.savedBuilds)
 	me.PUT("/builds/:id/save", s.saveBuild)

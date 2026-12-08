@@ -21,15 +21,25 @@ import (
 
 const userKey = "auth_user"
 
+// AMREntry is one authentication method Supabase recorded for the session.
+type AMREntry struct {
+	Method    string `json:"method"`
+	Timestamp int64  `json:"timestamp"`
+}
+
 type User struct {
 	ID    uuid.UUID
 	Email string
 	Name  string
+	// AuthTime is when the user last proved who they are (Supabase "amr" timestamps,
+	// else the token's issue time). Used to require a recent sign-in for risky actions.
+	AuthTime time.Time
 }
 
 type Claims struct {
 	Email        string         `json:"email"`
 	UserMetadata map[string]any `json:"user_metadata"`
+	AMR          []AMREntry     `json:"amr,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -86,7 +96,16 @@ func (v *Verifier) Verify(raw string) (User, error) {
 	if name == "" {
 		name, _ = c.UserMetadata["name"].(string)
 	}
-	return User{ID: id, Email: c.Email, Name: name}, nil
+	at := time.Time{}
+	for _, a := range c.AMR {
+		if t := time.Unix(a.Timestamp, 0); t.After(at) {
+			at = t
+		}
+	}
+	if at.IsZero() && c.IssuedAt != nil {
+		at = c.IssuedAt.Time
+	}
+	return User{ID: id, Email: c.Email, Name: name, AuthTime: at}, nil
 }
 
 // Sign mints a token the verifier accepts (dev sign-in and tests only).

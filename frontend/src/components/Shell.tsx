@@ -72,6 +72,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
         <main id="main">{children}</main>
         <footer className="legal">
+          <nav className="legal-links" aria-label="Legal">
+            <Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><Link href="/data-deletion">Data deletion</Link>
+          </nav>
           GameAkashic AI isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially
           involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered
           trademarks of Riot Games, Inc. Other game names are trademarks of their owners and are used only to refer to their games.

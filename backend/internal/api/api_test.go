@@ -499,3 +499,79 @@ func TestSavedBuilds(t *testing.T) {
 	code, body = e.do("DELETE", "/builds/"+id+"/save", bob, nil)
 	expect(t, code, 204, body)
 }
+
+func TestDeleteAccount(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	aliceID := uuid.New()
+	mint := func(issued time.Time) string {
+		c := auth.Claims{Email: "alice@example.com", UserMetadata: map[string]any{"full_name": "Alice"}, RegisteredClaims: jwt.RegisteredClaims{
+			Subject: aliceID.String(), Issuer: "test-issuer", Audience: jwt.ClaimStrings{"authenticated"},
+			IssuedAt: jwt.NewNumericDate(issued), ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		}}
+		s, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString([]byte(secret))
+		return s
+	}
+	fresh, stale := mint(time.Now()), mint(time.Now().Add(-30*time.Minute))
+	bob := e.token("Bob")
+
+	// Stand-in for Supabase's auth.users, to check the sign-in record goes too.
+	if _, err := e.st.DB.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS auth; CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = e.st.DB.Exec(context.Background(), `DROP SCHEMA auth CASCADE`) })
+	if _, err := e.st.DB.Exec(ctx, `INSERT INTO auth.users (id) VALUES ($1)`, aliceID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Alice has a public build that Bob saved, a chat and a notification.
+	code, body := e.do("POST", "/builds", fresh, map[string]any{"game": "league-of-legends", "character": "Jinx", "title": "Crit Jinx", "items": []string{"Infinity Edge"}})
+	expect(t, code, 201, body)
+	build := body["id"].(string)
+	code, body = e.do("POST", "/builds/"+build+"/publish", fresh, nil)
+	expect(t, code, 200, body)
+	code, body = e.do("PUT", "/builds/"+build+"/save", bob, nil)
+	expect(t, code, 204, body)
+	if err := e.st.CreateNotification(ctx, aliceID, "announcement", "Hi", "", "/"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Needs the typed confirmation and a recent sign-in.
+	code, body = e.do("DELETE", "/me", fresh, nil)
+	expect(t, code, 422, body)
+	code, body = e.do("DELETE", "/me", fresh, map[string]any{"confirm": "delete"})
+	expect(t, code, 422, body)
+	code, body = e.do("DELETE", "/me", stale, map[string]any{"confirm": "DELETE"})
+	expect(t, code, 403, body)
+	if body["code"] != "reauth_required" {
+		t.Fatalf("want reauth_required: %v", body)
+	}
+	code, body = e.do("DELETE", "/me", "", map[string]any{"confirm": "DELETE"})
+	expect(t, code, 401, body)
+
+	code, body = e.do("DELETE", "/me", fresh, map[string]any{"confirm": "DELETE"})
+	expect(t, code, 200, body)
+	if body["deleted"] != true || body["sign_in_record_deleted"] != true {
+		t.Fatalf("delete result: %v", body)
+	}
+	for _, q := range []string{
+		`SELECT count(*) FROM profiles WHERE id = $1`,
+		`SELECT count(*) FROM builds WHERE owner_id = $1`,
+		`SELECT count(*) FROM notifications WHERE user_id = $1`,
+		`SELECT count(*) FROM auth.users WHERE id = $1`,
+		`SELECT count(*) FROM saved_builds s JOIN builds b ON b.id = s.build_id WHERE b.owner_id = $1`,
+	} {
+		var n int
+		if err := e.st.DB.QueryRow(ctx, q, aliceID).Scan(&n); err != nil || n != 0 {
+			t.Fatalf("%s: %d rows left (%v)", q, n, err)
+		}
+	}
+	// Bob is unaffected, and Alice's public build is gone for him.
+	code, body = e.do("GET", "/me/saved-builds", bob, nil)
+	expect(t, code, 200, body)
+	if len(body["data"].([]any)) != 0 {
+		t.Fatalf("saved builds should be empty: %v", body)
+	}
+	code, body = e.do("GET", "/builds/"+build, bob, nil)
+	expect(t, code, 404, body)
+}

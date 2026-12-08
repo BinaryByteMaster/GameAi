@@ -23,6 +23,9 @@ type Config struct {
 	SupabaseJWTSecret string
 	JWTIssuer         string
 	JWTAudience       string
+	// Optional server-only key (Supabase secret / service_role key) used to delete a user's
+	// sign-in record when they delete their account. Never sent to the browser.
+	SupabaseSecretKey string
 
 	// Dev-only sign-in that mints a short-lived token with SUPABASE_JWT_SECRET,
 	// so the app can be tried without a Supabase project. Refused in production.
@@ -46,6 +49,7 @@ func Load() (Config, error) {
 		JWTAudience:       get("SUPABASE_JWT_AUDIENCE", "authenticated"),
 		DevLogin:          getBool("DEV_LOGIN", false),
 		AIProvider:        get("AI_PROVIDER", "mock"),
+		SupabaseSecretKey: os.Getenv("SUPABASE_SECRET_KEY"),
 	}
 	c.JWTIssuer = get("SUPABASE_JWT_ISSUER", "")
 	if c.JWTIssuer == "" && c.SupabaseURL != "" {

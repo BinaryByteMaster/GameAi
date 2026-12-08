@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { BarChart3, Eye, EyeOff, Gamepad2, Layers, Lock, LogIn, Mail, Plus, User } from 'lucide-react';
 import { authMode, readAuthError, supabase, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
@@ -216,6 +217,7 @@ function Login() {
             <button className="auth-submit" disabled={!live || busy}>
               {mode === 'login' ? <><LogIn className="i" /><span>Log In</span></> : <><Plus className="i" /><span>Create Account</span></>}
             </button>
+            {mode === 'signup' && <p className="agree">By creating an account you agree to the <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>}
           </form>
 
           <div className="or"><span>or continue with</span></div>
@@ -229,6 +231,10 @@ function Login() {
             {mode === 'login' ? <>Don&rsquo;t have an account? <a href="?mode=signup" onClick={(e) => { e.preventDefault(); setMode('signup'); setMsg(null); }}>Sign Up</a></>
               : <>Already have an account? <a href="?mode=login" onClick={(e) => { e.preventDefault(); setMode('login'); setMsg(null); }}>Log In</a></>}
           </p>
+
+          <nav className="auth-legal" aria-label="Legal">
+            <Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><Link href="/data-deletion">Data deletion</Link>
+          </nav>
 
           {!live && (
             <form className="dev-box" onSubmit={dev}>

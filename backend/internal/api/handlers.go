@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -547,4 +548,59 @@ func (s *Server) listMessages(c *gin.Context) {
 		list = []store.ChatMessage{}
 	}
 	c.JSON(http.StatusOK, gin.H{"data": list})
+}
+
+// reauthWindow is how recently a user must have signed in to delete their account.
+const reauthWindow = 10 * time.Minute
+
+// deleteMe deletes the signed-in user's account. It needs a recent sign-in (identity
+// check) and the typed confirmation "DELETE". The user id comes only from the token.
+func (s *Server) deleteMe(c *gin.Context) {
+	u, _ := auth.FromContext(c)
+	var body struct {
+		Confirm string `json:"confirm"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.Confirm != "DELETE" {
+		httpx.Fail(c, http.StatusUnprocessableEntity, "confirmation_required", `Type DELETE to confirm`)
+		return
+	}
+	if u.AuthTime.IsZero() || time.Since(u.AuthTime) > reauthWindow {
+		httpx.Fail(c, http.StatusForbidden, "reauth_required", "For your safety, sign in again, then delete your account within 10 minutes.")
+		return
+	}
+	_, authDeleted, err := s.Store.DeleteAccount(c, u.ID)
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
+	if !authDeleted && s.Cfg.SupabaseSecretKey != "" && s.Cfg.SupabaseURL != "" {
+		if err := s.deleteAuthUser(c, u.ID); err != nil {
+			s.Log.Error("delete auth user", "id", c.GetString(httpx.RequestIDKey), "err", err)
+		} else {
+			authDeleted = true
+		}
+	}
+	s.Log.Info("account deleted", "id", c.GetString(httpx.RequestIDKey), "sign_in_record_deleted", authDeleted)
+	c.JSON(http.StatusOK, gin.H{"deleted": true, "sign_in_record_deleted": authDeleted})
+}
+
+// deleteAuthUser removes the Supabase Auth user with the server-only secret key.
+func (s *Server) deleteAuthUser(c *gin.Context, id uuid.UUID) error {
+	ctx, cancel := context.WithTimeout(c, 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, s.Cfg.SupabaseURL+"/auth/v1/admin/users/"+id.String(), nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("apikey", s.Cfg.SupabaseSecretKey)
+	req.Header.Set("Authorization", "Bearer "+s.Cfg.SupabaseSecretKey)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("supabase admin delete: status %d", res.StatusCode)
+	}
+	return nil
 }

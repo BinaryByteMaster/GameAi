@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
-import { Check, Crown, Lock, Sparkles, Zap } from 'lucide-react';
+import { Check, Crown, Lock, Sparkles, Trash2, Zap } from 'lucide-react';
 import { ErrorState, PageHeader, Panel, SignInPrompt, Skeleton } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { authMode, useAuth } from '@/lib/auth';
 import { useGames } from '@/lib/queries';
 
@@ -74,7 +76,55 @@ function SettingsForm() {
         </Panel>
       </form>
       <Plans current={me!.profile.plan} />
+      <DeleteAccount />
     </>
+  );
+}
+
+// Deletes the signed-in user's account. The API also requires a sign-in within the
+// last 10 minutes (identity check) and the typed word DELETE.
+function DeleteAccount() {
+  const { signOut } = useAuth();
+  const router = useRouter();
+  const [text, setText] = useState('');
+  const [needReauth, setNeedReauth] = useState(false);
+  const del = useMutation({
+    mutationFn: () => api<{ deleted: boolean; sign_in_record_deleted: boolean }>('/me', { method: 'DELETE', json: { confirm: text } }),
+    onSuccess: async (r) => {
+      await signOut();
+      router.replace(`/data-deletion?deleted=${r.sign_in_record_deleted ? 'all' : 'data'}`);
+    },
+    onError: (e) => { if (e instanceof ApiError && e.code === 'reauth_required') setNeedReauth(true); },
+  });
+  const reauth = async () => {
+    await signOut();
+    router.push('/login?returnTo=%2Fsettings%23delete');
+  };
+  return (
+    <section id="delete" className="panel danger-zone" aria-labelledby="del-h">
+      <div className="pad">
+        <h2 id="del-h"><Trash2 className="i" aria-hidden="true" /> Delete account</h2>
+        <p className="muted">
+          This permanently deletes your profile, all your builds (public and private), reviews, saved builds, Ask AI chats and
+          notifications, and your sign-in record. It can&rsquo;t be undone. <Link href="/data-deletion">What gets deleted</Link>
+        </p>
+        {needReauth ? (
+          <div className="dz-reauth" role="alert">
+            <p>For your safety, sign in again first. Then come back here and delete your account within 10 minutes.</p>
+            <button type="button" className="btn-ghost" onClick={reauth}>Sign in again</button>
+          </div>
+        ) : (
+          <form className="dz-form" onSubmit={(e) => { e.preventDefault(); if (text === 'DELETE') del.mutate(); }}>
+            <label htmlFor="dz-confirm">Type <b>DELETE</b> to confirm</label>
+            <div className="dz-row">
+              <input id="dz-confirm" className="input" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" spellCheck={false} />
+              <button className="btn-danger" disabled={text !== 'DELETE' || del.isPending}>{del.isPending ? 'Deleting…' : 'Delete my account'}</button>
+            </div>
+            {del.error && !(del.error instanceof ApiError && del.error.code === 'reauth_required') && <ErrorState error={del.error} />}
+          </form>
+        )}
+      </div>
+    </section>
   );
 }
 
