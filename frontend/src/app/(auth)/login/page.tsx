@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { BarChart3, Eye, EyeOff, Gamepad2, Layers, Lock, LogIn, Mail, User } from 'lucide-react';
+import { BarChart3, Eye, EyeOff, Gamepad2, Layers, Lock, LogIn, Mail, Plus, User } from 'lucide-react';
 import { authMode, readAuthError, supabase, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 
@@ -15,6 +15,32 @@ const DiscordIcon = () => (
 const FacebookIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877F2" /><path fill="#fff" d="M13.4 22.9v-7.6h2.6l.4-3h-3V10.4c0-.9.3-1.5 1.5-1.5h1.6V6.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.7v3h2.6v7.5c1 .2 2.1.2 3.1.1z" /></svg>
 );
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const THIS_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: 100 }, (_, i) => THIS_YEAR - i);
+const GENDERS: [string, string, string][] = [['female', 'Female', '♀'], ['male', 'Male', '♂'], ['other', 'Other', '⚬']];
+const STRENGTH = ['too short', 'weak', 'fair', 'good', 'strong'];
+
+// 0 = under 8 characters; then one point each for length 12+, mixed case, digits and symbols.
+function scorePassword(p: string) {
+  if (p.length < 8) return 0;
+  const extra = [p.length >= 12, /[a-z]/.test(p) && /[A-Z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
+  return Math.min(4, 1 + extra);
+}
+
+// Returns YYYY-MM-DD, or an error message.
+function checkBirthday(d: { m: string; d: string; y: string }): { iso?: string; error?: string } {
+  if (!d.m || !d.d || !d.y) return { error: 'Choose your birthday.' };
+  const y = Number(d.y), m = Number(d.m), day = Number(d.d);
+  const dt = new Date(Date.UTC(y, m - 1, day));
+  if (dt.getUTCMonth() !== m - 1) return { error: 'That date doesn\u2019t exist.' };
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < day)) age--;
+  if (age < 13) return { error: 'You must be at least 13 to create an account.' };
+  return { iso: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
+}
 
 function safeReturn(r: string | null) {
   return r && r.startsWith('/') && !r.startsWith('//') ? r : '/';
@@ -33,6 +59,9 @@ function Login() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'err' | 'info'; text: string } | null>(null);
   const [hasStrip, setHasStrip] = useState(false);
+  const [dob, setDob] = useState({ m: '', d: '', y: '' });
+  const [gender, setGender] = useState('');
+  const strength = scorePassword(password);
 
   useEffect(() => {
     // Kat's local preview art strip, when present (not in git).
@@ -55,11 +84,22 @@ function Login() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-    setBusy(true);
     setMsg(null);
+    let meta: Record<string, string> = {};
+    if (mode === 'signup') {
+      const tag = name.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return setMsg({ tone: 'err', text: 'Enter a valid email address.' });
+      if (tag.length < 2) return setMsg({ tone: 'err', text: 'Choose a gamer tag of at least 2 characters.' });
+      if (password.length < 8) return setMsg({ tone: 'err', text: 'Your password needs at least 8 characters.' });
+      const b = checkBirthday(dob);
+      if (b.error) return setMsg({ tone: 'err', text: b.error });
+      meta = { full_name: tag, gamer_tag: tag, birth_date: b.iso! };
+      if (gender) meta.gender = gender;
+    }
+    setBusy(true);
     const res = mode === 'login'
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${location.origin}/login` } });
+      : await supabase.auth.signUp({ email, password, options: { data: meta, emailRedirectTo: `${location.origin}/login` } });
     setBusy(false);
     if (res.error) setMsg({ tone: 'err', text: res.error.message });
     else if (mode === 'signup' && !res.data.session) setMsg({ tone: 'info', text: 'Check your email to confirm your account, then log in.' });
@@ -107,28 +147,75 @@ function Login() {
           </ul>
         </section>
 
-        <section className="auth-card" aria-labelledby="title">
-          <h2 id="title">{mode === 'login' ? 'Welcome Back' : 'Create your account'}</h2>
-          <p className="sub">{mode === 'login' ? 'Log in to your GameAkashic AI account' : 'Join GameAkashic AI in a few seconds'}</p>
+        <section className="auth-card v2" aria-labelledby="title">
+          <h2 id="title">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+          <p className="sub">{mode === 'login' ? 'Log in to your GameAkashic AI account' : 'Join GameAkashic AI and level up your builds'}</p>
           {msg && <div className={`login-err ${msg.tone === 'info' ? 'info' : ''}`} role={msg.tone === 'err' ? 'alert' : 'status'}>{msg.text}</div>}
 
           <form onSubmit={submit} noValidate>
+            <div className="af">
+              <div className="af-head"><label htmlFor="af-email">Email</label></div>
+              <div className="field"><Mail className="i" /><input id="af-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required disabled={!live} /></div>
+            </div>
             {mode === 'signup' && (
-              <label className="field"><User className="i" /><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Display name" autoComplete="nickname" aria-label="Display name" disabled={!live} /></label>
+              <div className="af">
+                <div className="af-head"><label htmlFor="af-tag">Gamer tag</label><small>Shown to others</small></div>
+                <div className="field"><User className="i" /><input id="af-tag" value={name} onChange={(e) => setName(e.target.value)} placeholder="NeonFox" autoComplete="nickname" maxLength={32} required disabled={!live} /></div>
+              </div>
             )}
-            <label className="field"><Mail className="i" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" autoComplete="email" aria-label="Email address" required disabled={!live} /></label>
-            <label className="field"><Lock className="i" />
-              <input type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'signup' ? 'Password (8+ characters)' : 'Password'}
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} aria-label="Password" required minLength={8} disabled={!live} />
-              <button type="button" className="peek" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff className="i" /> : <Eye className="i" />}</button>
-            </label>
+            <div className="af">
+              <div className="af-head"><label htmlFor="af-pass">Password</label>{mode === 'signup' && <small>8+ characters</small>}</div>
+              <div className="field"><Lock className="i" />
+                <input id="af-pass" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} disabled={!live} />
+                <button type="button" className="peek" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff className="i" /> : <Eye className="i" />}</button>
+              </div>
+              {mode === 'signup' && (
+                <div className="pw-meter" aria-label={`Password strength: ${STRENGTH[strength]}`} role="img">
+                  {[0, 1, 2, 3].map((i) => <span key={i} className={i < strength ? `on s${strength}` : ''} />)}
+                </div>
+              )}
+            </div>
+            {mode === 'signup' && (
+              <>
+                <fieldset className="af">
+                  <div className="af-head"><legend>Birthday</legend><small>To keep the community age-appropriate</small></div>
+                  <div className="dob">
+                    <select aria-label="Birth month" value={dob.m} onChange={(e) => setDob({ ...dob, m: e.target.value })} disabled={!live}>
+                      <option value="">Month</option>
+                      {MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+                    </select>
+                    <select aria-label="Birth day" value={dob.d} onChange={(e) => setDob({ ...dob, d: e.target.value })} disabled={!live}>
+                      <option value="">Day</option>
+                      {Array.from({ length: 31 }, (_, i) => <option key={i} value={String(i + 1)}>{i + 1}</option>)}
+                    </select>
+                    <select aria-label="Birth year" value={dob.y} onChange={(e) => setDob({ ...dob, y: e.target.value })} disabled={!live}>
+                      <option value="">Year</option>
+                      {YEARS.map((y) => <option key={y} value={String(y)}>{y}</option>)}
+                    </select>
+                  </div>
+                </fieldset>
+                <fieldset className="af">
+                  <div className="af-head"><legend>Gender</legend><small>Optional</small></div>
+                  <div className="gender" role="radiogroup" aria-label="Gender (optional)">
+                    {GENDERS.map(([v, label, sym]) => (
+                      <button key={v} type="button" role="radio" aria-checked={gender === v} className={gender === v ? 'on' : ''} onClick={() => setGender(gender === v ? '' : v)} disabled={!live}>
+                        <span aria-hidden="true">{sym}</span> {label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </>
+            )}
             {mode === 'login' && (
               <div className="auth-row">
                 <label className="check"><input type="checkbox" defaultChecked /> Remember me</label>
                 <a href="#" onClick={(e) => { e.preventDefault(); forgot(); }}>Forgot password?</a>
               </div>
             )}
-            <button className="auth-submit" disabled={!live || busy}><LogIn className="i" /><span>{mode === 'login' ? 'Log In' : 'Sign Up'}</span></button>
+            <button className="auth-submit" disabled={!live || busy}>
+              {mode === 'login' ? <><LogIn className="i" /><span>Log In</span></> : <><Plus className="i" /><span>Create Account</span></>}
+            </button>
           </form>
 
           <div className="or"><span>or continue with</span></div>
@@ -139,8 +226,8 @@ function Login() {
           </div>
 
           <p className="switch">
-            {mode === 'login' ? <>Don&rsquo;t have an account? <a href="#" onClick={(e) => { e.preventDefault(); setMode('signup'); setMsg(null); }}>Sign Up</a></>
-              : <>Already have an account? <a href="#" onClick={(e) => { e.preventDefault(); setMode('login'); setMsg(null); }}>Log In</a></>}
+            {mode === 'login' ? <>Don&rsquo;t have an account? <a href="?mode=signup" onClick={(e) => { e.preventDefault(); setMode('signup'); setMsg(null); }}>Sign Up</a></>
+              : <>Already have an account? <a href="?mode=login" onClick={(e) => { e.preventDefault(); setMode('login'); setMsg(null); }}>Log In</a></>}
           </p>
 
           {!live && (

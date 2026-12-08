@@ -62,7 +62,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      setMe(await api<Me>('/me'));
+      let m = await api<Me>('/me');
+      // The sign-up form stores the birthday in the account's metadata (there's no session
+      // yet when email confirmation is on). Copy it to the profile on the first sign-in.
+      if (supabase && !m.profile.birth_date) {
+        const { data } = await supabase.auth.getUser();
+        const bd = data.user?.user_metadata?.birth_date;
+        if (typeof bd === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bd)) {
+          try {
+            await api('/me', { method: 'PATCH', json: { birth_date: bd } });
+            m = await api<Me>('/me');
+          } catch { /* keep the sign-in; the user can add it in Settings */ }
+        }
+      }
+      setMe(m);
     } catch {
       if (!supabase) window.localStorage.removeItem(DEV_KEY);
       setMe(null);

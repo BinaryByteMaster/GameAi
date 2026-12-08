@@ -175,3 +175,33 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 .nbell-list b { font-size: 14px; font-weight: 600; } .nbell-list small { font-size: 13px; color: #94A3B8; } .nbell-list time { font-size: 12px; color: #64748B; }
 .nbell-dot { width: 8px; height: 8px; border-radius: 50%; background: #0EA5E9; flex: none; margin-top: 6px; }
 .nbell.in-shell .nbell-btn { width: 46px; height: 46px; border-radius: 12px; }
+
+/* Sign-in / sign-up card (Kat's approved sample): labeled fields, compact */
+.auth-card.v2 { padding: 36px 40px 26px; border-radius: 28px; }
+.auth-card.v2 h2 { font-size: 34px; }
+.auth-card.v2 .sub { margin: 6px 0 22px; font-size: 15px; }
+.auth-card.v2 .af { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.auth-card.v2 .af-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.auth-card.v2 .af-head label, .auth-card.v2 .af-head legend { float: left; padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #5fd4ff; }
+.auth-card.v2 .af-head small { font-size: 12px; color: #93a5c8; text-align: right; }
+.auth-card.v2 .field { height: 50px; margin-bottom: 0; border-radius: 13px; padding: 0 14px; }
+.auth-card.v2 .field > svg { width: 20px; height: 20px; }
+.auth-card.v2 .field input { font-size: 15.5px; }
+.pw-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.pw-meter span { height: 4px; border-radius: 2px; background: rgba(110, 150, 220, .25); }
+.pw-meter span.on.s1 { background: #f87171; } .pw-meter span.on.s2 { background: #fbbf24; }
+.pw-meter span.on.s3 { background: #38bdf8; } .pw-meter span.on.s4 { background: #22d3ee; }
+.dob { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+.dob select { height: 50px; min-width: 0; padding: 0 12px; border-radius: 13px; background: rgba(4, 12, 32, .75); border: 1px solid rgba(90, 150, 230, .45); color: #fff; font-size: 15px; outline: none; }
+.dob select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(63, 210, 255, .18); }
+.dob select option { background: #0b1730; }
+.gender { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gender button { height: 46px; border-radius: 13px; background: rgba(4, 12, 32, .75); border: 1px solid rgba(90, 150, 230, .45); color: #dbe7ff; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.gender button:hover { border-color: rgba(120, 190, 255, .8); }
+.gender button.on { border-color: var(--cyan); background: rgba(34, 140, 200, .28); color: #fff; box-shadow: 0 0 14px rgba(63, 210, 255, .35); }
+.auth-card.v2 .auth-row { margin: 2px 0 18px; font-size: 14.5px; }
+.auth-card.v2 .auth-submit { height: 54px; font-size: 18px; border-radius: 16px; margin-top: 6px; }
+.auth-card.v2 .or { margin: 20px 0 14px; font-size: 14px; }
+.auth-card.v2 .soc { width: 76px; height: 50px; }
+.auth-card.v2 .switch { margin-top: 18px; font-size: 15px; }
+@media (max-width: 820px) { .auth-card.v2 { padding: 28px 18px 22px; } .auth-card.v2 h2 { font-size: 28px; } .gender button { font-size: 14px; } }
