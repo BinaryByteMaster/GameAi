@@ -1,3 +1,4 @@
 node_modules
 .next
-public/img/preview
+# public/img/preview is gitignored (never on GitHub) but is kept in local Docker images
+# so Kat sees the preview game art at localhost.
