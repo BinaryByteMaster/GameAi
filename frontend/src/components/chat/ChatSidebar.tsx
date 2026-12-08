@@ -108,9 +108,7 @@ export default function ChatSidebar(p: Props) {
           <button className="cx-icon desk" onClick={p.onCollapse} aria-label="Collapse sidebar" title="Collapse sidebar"><PanelLeft aria-hidden="true" /></button>
           <button className="cx-icon mob" onClick={p.onCloseDrawer} aria-label="Close menu"><X aria-hidden="true" /></button>
         </div>
-        {p.onNew
-          ? <button className="cx-new" onClick={p.onNew}><Plus aria-hidden="true" /> New chat</button>
-          : <Link className="cx-new" href="/assistant"><Plus aria-hidden="true" /> New chat</Link>}
+        {p.onNew && <button className="cx-new" onClick={p.onNew}><Plus aria-hidden="true" /> New chat</button>}
 
         <div className="cx-scroll">
           <nav aria-label="Workspace" className="cx-nav">
@@ -120,12 +118,14 @@ export default function ChatSidebar(p: Props) {
           </nav>
 
           {signedIn && h && (
-            <section className="cx-hist" aria-label="Chat history">
+            <section className="cx-hist" aria-labelledby="cx-hist-label">
               <div className="cx-hist-head">
-                <button className="cx-hist-toggle" aria-expanded={histOpen} onClick={() => setHistOpen((v) => !v)}>
-                  <ChevronDown aria-hidden="true" className={histOpen ? '' : 'rot'} /> History
-                </button>
+                <h4 id="cx-hist-label">History</h4>
+                <span className="cx-grow" />
                 {histOpen && <button className="cx-icon sm" aria-label="Search chats" aria-pressed={searching} onClick={() => { setSearching((v) => !v); setQuery(''); }}><Search aria-hidden="true" /></button>}
+                <button className="cx-icon sm" aria-expanded={histOpen} aria-label={histOpen ? 'Hide history' : 'Show history'} title={histOpen ? 'Hide history' : 'Show history'} onClick={() => setHistOpen((v) => !v)}>
+                  <ChevronDown aria-hidden="true" className={histOpen ? 'cx-chev' : 'cx-chev rot'} />
+                </button>
               </div>
               {histOpen && (
                 <>
