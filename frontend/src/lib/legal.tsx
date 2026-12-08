@@ -4,7 +4,7 @@ export const LEGAL = {
   operator: 'Kai Ho', // the person or company running GameAkashic AI, e.g. "Jane Doe" or "Example Studio Ltd"
   contactEmail: 'khoa.ho2004@gmail.com', // an inbox you read, used for privacy and deletion requests
   jurisdiction: 'Australia', // the country or state whose law governs the Terms, e.g. "Victoria, Australia"
-  hosting: '', // where the website and API run once public, e.g. "Vercel and Fly.io"
+  hosting: 'Vercel (website) and Render (API, Singapore region)', // where the website and API run once public, e.g. "Vercel and Fly.io"
   effectiveDate: '8 December 2026',
 };
 
