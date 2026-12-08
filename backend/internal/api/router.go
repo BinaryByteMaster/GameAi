@@ -72,6 +72,11 @@ func (s *Server) Router() *gin.Engine {
 	me.POST("/chat", s.chat)
 	me.GET("/chat/sessions", s.listSessions)
 	me.GET("/chat/sessions/:id/messages", s.listMessages)
+	me.PATCH("/chat/sessions/:id", s.renameSession)
+	me.DELETE("/chat/sessions/:id", s.deleteSession)
+	me.GET("/me/notifications", s.listNotifications)
+	me.POST("/me/notifications/read-all", s.readAllNotifications)
+	me.POST("/me/notifications/:id/read", s.readNotification)
 
 	// Planned in P5: optimizer/simulator jobs. Answer honestly until then.
 	notYet := func(c *gin.Context) {

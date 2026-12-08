@@ -30,7 +30,9 @@ type ChatMessage struct {
 func (s *Store) OpenSession(ctx context.Context, owner uuid.UUID, id *uuid.UUID, gameID *uuid.UUID, patch *string, title string) (uuid.UUID, error) {
 	if id != nil {
 		var got uuid.UUID
-		err := s.DB.QueryRow(ctx, `UPDATE chat_sessions SET updated_at = now() WHERE id = $1 AND owner_id = $2 RETURNING id`, *id, owner).Scan(&got)
+		// Keep the conversation's game and patch in step with what the user picked.
+		err := s.DB.QueryRow(ctx, `UPDATE chat_sessions SET updated_at = now(), game_id = $3, patch = $4
+		  WHERE id = $1 AND owner_id = $2 RETURNING id`, *id, owner, gameID, patch).Scan(&got)
 		return got, notFound(err)
 	}
 	if len([]rune(title)) > 60 {
@@ -75,6 +77,30 @@ func (s *Store) ListSessions(ctx context.Context, owner uuid.UUID, limit, offset
 		out = append(out, c)
 	}
 	return out, total, rows.Err()
+}
+
+// RenameSession changes a conversation's title (owner only).
+func (s *Store) RenameSession(ctx context.Context, owner, id uuid.UUID, title string) error {
+	tag, err := s.DB.Exec(ctx, `UPDATE chat_sessions SET title = $3 WHERE id = $1 AND owner_id = $2`, id, owner, title)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// DeleteSession removes a conversation and its messages (owner only).
+func (s *Store) DeleteSession(ctx context.Context, owner, id uuid.UUID) error {
+	tag, err := s.DB.Exec(ctx, `DELETE FROM chat_sessions WHERE id = $1 AND owner_id = $2`, id, owner)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) ListMessages(ctx context.Context, owner, session uuid.UUID) ([]ChatMessage, error) {

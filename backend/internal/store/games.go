@@ -219,3 +219,10 @@ func (s *Store) ListGuides(ctx context.Context, game, patch, q string, limit, of
 	}
 	return out, total, rows.Err()
 }
+
+// HasVersion reports whether the game has this patch/version on record.
+func (s *Store) HasVersion(ctx context.Context, gameID uuid.UUID, version string) (bool, error) {
+	var ok bool
+	err := s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM game_versions WHERE game_id = $1 AND version = $2)`, gameID, version).Scan(&ok)
+	return ok, err
+}

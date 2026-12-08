@@ -32,6 +32,7 @@ type env struct {
 	t   *testing.T
 	srv *httptest.Server
 	v   *auth.Verifier
+	st  *store.Store
 }
 
 func setup(t *testing.T) *env {
@@ -60,7 +61,7 @@ func setup(t *testing.T) *env {
 	s := &api.Server{Cfg: cfg, Store: st, Auth: v, AI: ai.Mock{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	srv := httptest.NewServer(s.Router())
 	t.Cleanup(srv.Close)
-	return &env{t: t, srv: srv, v: v}
+	return &env{t: t, srv: srv, v: v, st: st}
 }
 
 func (e *env) token(name string) string {
@@ -332,6 +333,123 @@ func TestChatStreamsMockAndIsPrivate(t *testing.T) {
 	expect(t, code, 200, body)
 	if len(body["data"].([]any)) != 0 {
 		t.Fatalf("Bob must not see Alice's chats: %v", body)
+	}
+
+	// Rename and delete: owner only.
+	code, body = e.do("PATCH", "/chat/sessions/"+sid, bob, map[string]any{"title": "Mine"})
+	expect(t, code, 404, body)
+	code, body = e.do("PATCH", "/chat/sessions/"+sid, alice, map[string]any{"title": " "})
+	expect(t, code, 422, body)
+	code, body = e.do("PATCH", "/chat/sessions/"+sid, alice, map[string]any{"title": "Jinx crit build"})
+	expect(t, code, 204, body)
+	code, body = e.do("GET", "/chat/sessions", alice, nil)
+	expect(t, code, 200, body)
+	if body["data"].([]any)[0].(map[string]any)["title"] != "Jinx crit build" {
+		t.Fatalf("rename failed: %v", body)
+	}
+	code, body = e.do("DELETE", "/chat/sessions/"+sid, bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("DELETE", "/chat/sessions/"+sid, alice, nil)
+	expect(t, code, 204, body)
+	code, body = e.do("GET", "/chat/sessions/"+sid+"/messages", alice, nil)
+	expect(t, code, 404, body)
+}
+
+func TestChatPatchValidation(t *testing.T) {
+	e := setup(t)
+	alice := e.token("Alice")
+	post := func(body map[string]any) int {
+		b, _ := json.Marshal(body)
+		req, _ := http.NewRequest("POST", e.srv.URL+"/api/v1/chat", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer "+alice)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		io.Copy(io.Discard, res.Body)
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if c := post(map[string]any{"message": "hi", "game": "league-of-legends", "patch": "99.1"}); c != 422 {
+		t.Fatalf("unknown patch: want 422, got %d", c)
+	}
+	if c := post(map[string]any{"message": "hi", "patch": "14.24-sample"}); c != 422 {
+		t.Fatalf("patch without game: want 422, got %d", c)
+	}
+	if c := post(map[string]any{"message": "hi", "game": "league-of-legends", "patch": "14.24-sample"}); c != 200 {
+		t.Fatalf("valid patch: want 200, got %d", c)
+	}
+	code, body := e.do("GET", "/chat/sessions", alice, nil)
+	expect(t, code, 200, body)
+	sess := body["data"].([]any)[0].(map[string]any)
+	if sess["game"] != "league-of-legends" || sess["patch"] != "14.24-sample" {
+		t.Fatalf("session should keep game and patch: %v", sess)
+	}
+}
+
+func TestNotifications(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	alice, bob, cara := e.token("Alice"), e.token("Bob"), e.token("Cara")
+	code, body := e.do("GET", "/me/notifications", cara, nil) // creates Cara's profile
+	expect(t, code, 200, body)
+	if body["unread"].(float64) != 0 || len(body["data"].([]any)) != 0 {
+		t.Fatalf("new user has no notifications: %v", body)
+	}
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "league-of-legends", "title": "Crit Jinx", "items": []string{"Infinity Edge"}})
+	expect(t, code, 201, body)
+	bid := body["id"].(string)
+	code, body = e.do("POST", "/builds/"+bid+"/publish", alice, nil)
+	expect(t, code, 200, body)
+	code, body = e.do("PUT", "/builds/"+bid+"/save", bob, nil)
+	expect(t, code, 204, body)
+
+	g, err := e.st.GetGame(ctx, "league-of-legends")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.NotifyPatchPublished(ctx, g.ID, "14.25"); err != nil {
+		t.Fatal(err)
+	}
+	count := func(tok string) (int, []any) {
+		code, body := e.do("GET", "/me/notifications", tok, nil)
+		expect(t, code, 200, body)
+		return int(body["unread"].(float64)), body["data"].([]any)
+	}
+	if n, _ := count(alice); n != 2 { // patch + her build affected
+		t.Fatalf("Alice: want 2 unread, got %d", n)
+	}
+	n, list := count(bob)
+	if n != 1 || list[0].(map[string]any)["target_path"] != "/games/league-of-legends" {
+		t.Fatalf("Bob: want 1 patch notification: %v", list)
+	}
+	if n, _ := count(cara); n != 0 {
+		t.Fatalf("Cara has no builds, so no notifications: %d", n)
+	}
+	// Bob can't mark Alice's notification read.
+	_, al := count(alice)
+	aid := al[0].(map[string]any)["id"].(string)
+	code, body = e.do("POST", "/me/notifications/"+aid+"/read", bob, nil)
+	expect(t, code, 404, body)
+	code, body = e.do("POST", "/me/notifications/"+aid+"/read", alice, nil)
+	expect(t, code, 204, body)
+	if n, _ := count(alice); n != 1 {
+		t.Fatalf("Alice: want 1 unread after reading one, got %d", n)
+	}
+	code, body = e.do("POST", "/me/notifications/read-all", alice, nil)
+	expect(t, code, 204, body)
+	if n, _ := count(alice); n != 0 {
+		t.Fatalf("Alice: want 0 unread, got %d", n)
+	}
+	// Unsafe targets are refused.
+	for _, p := range []string{"https://evil.example", "//evil.example", "/games/../../x", "javascript:alert(1)"} {
+		if store.ValidTarget(p) {
+			t.Fatalf("target %q should be rejected", p)
+		}
+	}
+	if !store.ValidTarget("/builds/abc-123") || !store.ValidTarget("/games/league-of-legends") {
+		t.Fatal("internal targets should be allowed")
 	}
 }
 

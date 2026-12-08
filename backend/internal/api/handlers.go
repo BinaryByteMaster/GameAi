@@ -389,6 +389,19 @@ func (s *Server) chat(c *gin.Context) {
 	}
 	var patch *string
 	if in.Patch != "" {
+		if gameID == nil {
+			httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "Pick a game to choose a patch")
+			return
+		}
+		ok, err := s.Store.HasVersion(ctx, *gameID, in.Patch)
+		if err != nil {
+			httpx.Internal(c, s.Log, err)
+			return
+		}
+		if !ok {
+			httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "Unknown patch for this game")
+			return
+		}
 		patch = &in.Patch
 	}
 	select {
@@ -452,6 +465,72 @@ func (s *Server) listSessions(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, httpx.NewList(list, p, total))
+}
+
+func (s *Server) renameSession(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var in struct {
+		Title string `json:"title"`
+	}
+	if !bindStrict(c, &in) {
+		return
+	}
+	in.Title = strings.TrimSpace(in.Title)
+	if in.Title == "" || len([]rune(in.Title)) > 80 {
+		httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "Title must be 1 to 80 characters")
+		return
+	}
+	if err := s.Store.RenameSession(c.Request.Context(), viewerID(c), id, in.Title); err != nil {
+		s.storeErr(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (s *Server) deleteSession(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	if err := s.Store.DeleteSession(c.Request.Context(), viewerID(c), id); err != nil {
+		s.storeErr(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// ---------- notifications ----------
+
+func (s *Server) listNotifications(c *gin.Context) {
+	list, unread, err := s.Store.ListNotifications(c.Request.Context(), viewerID(c), 30)
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": list, "unread": unread})
+}
+
+func (s *Server) readNotification(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	if err := s.Store.MarkNotificationRead(c.Request.Context(), viewerID(c), id); err != nil {
+		s.storeErr(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (s *Server) readAllNotifications(c *gin.Context) {
+	if err := s.Store.MarkAllNotificationsRead(c.Request.Context(), viewerID(c)); err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (s *Server) listMessages(c *gin.Context) {
