@@ -5,11 +5,11 @@ TEST_DB_URL ?= postgres://gameakashic:gameakashic-dev@localhost:5432/gameakashic
 
 .PHONY: up down db api web test test-api lint
 
-up:          ## Everything in Docker (db, redis, api, web)
+up:          ## Everything in Docker (db, redis, api, web). Redis is not used yet.
 	docker compose up --build
 down:
 	docker compose down
-db:          ## Only Postgres + Redis in Docker
+db:          ## Only Postgres + Redis in Docker (Redis is reserved for later phases)
 	docker compose up -d db redis
 api:         ## Go API on :8080 (reads .env)
 	cd backend && set -a && . ../.env && set +a && DATABASE_URL="$(DB_URL)" go run ./cmd/api

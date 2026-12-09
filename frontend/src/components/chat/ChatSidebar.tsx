@@ -61,6 +61,22 @@ type Props = {
   onCloseDrawer: () => void;
 };
 
+const COLLAPSE_KEY = 'gak.chatSidebar';
+
+/** Whether the desktop sidebar is hidden. Remembered on this device and shared by every page. */
+export function useSidebarCollapsed() {
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read a browser-only preference after hydration
+    setCollapsed(localStorage.getItem(COLLAPSE_KEY) === 'hidden');
+  }, []);
+  const toggle = () => setCollapsed((v) => {
+    localStorage.setItem(COLLAPSE_KEY, v ? 'shown' : 'hidden');
+    return !v;
+  });
+  return [collapsed, toggle] as const;
+}
+
 export default function ChatSidebar(p: Props) {
   const { signedIn, me, signOut } = useAuth();
   const router = useRouter();

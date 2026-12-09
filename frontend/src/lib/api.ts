@@ -14,10 +14,17 @@ export function setTokenGetter(fn: () => Promise<string | null>) {
   tokenGetter = fn;
 }
 
-export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const headers = new Headers(init.headers);
+/** Headers with the signed-in user's token, if there is one. */
+async function authHeaders(init?: HeadersInit): Promise<Headers> {
+  const headers = new Headers(init);
   const token = await tokenGetter();
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  return headers;
+}
+
+/** Calls the Go API at /api/v1<path>. Sends `json` as the body; throws ApiError on failure. */
+export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const headers = await authHeaders(init.headers);
   let body = init.body;
   if (init.json !== undefined) {
     headers.set('Content-Type', 'application/json');
@@ -164,16 +171,22 @@ export type BuildInput = {
   assumptions?: Record<string, unknown>;
 };
 
-/** POST /chat and read the server-sent events. */
+/**
+ * POST /chat and read the server-sent events (SSE) as they arrive:
+ *   meta  -> { session_id, provider, mock }   once, first
+ *   delta -> { text }                         many times, one piece of the answer each
+ *   done  -> { citations }                    once, last
+ *   error -> { code, message }                if the answer failed part-way
+ */
 export async function streamChat(
   body: { message: string; game?: string; patch?: string; session_id?: string },
   on: { meta?: (m: { session_id: string; provider: string; mock: boolean }) => void; delta?: (t: string) => void; done?: (c: Citation[]) => void },
   signal?: AbortSignal,
 ) {
-  const token = await tokenGetter();
+  const headers = await authHeaders({ 'Content-Type': 'application/json' });
   const res = await fetch(`${API_URL}/api/v1/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers,
     body: JSON.stringify(body),
     signal,
   }).catch(() => {

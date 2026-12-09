@@ -432,7 +432,7 @@ func (s *Server) chat(c *gin.Context) {
 	}
 	send("meta", gin.H{"session_id": sid, "provider": s.AI.Name(), "mock": s.AI.IsMock()})
 
-	sctx, cancel := contextWithTimeout(c, 60*time.Second)
+	sctx, cancel := context.WithTimeout(c.Request.Context(), 60*time.Second)
 	defer cancel()
 	var full strings.Builder
 	var cites []ai.Citation

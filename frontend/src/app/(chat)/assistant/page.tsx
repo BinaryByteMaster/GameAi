@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUp, Gamepad2, Layers, Menu, PanelLeft, Paperclip, RefreshCw, Sparkles, Square, Swords, TrendingUp } from 'lucide-react';
-import ChatSidebar from '@/components/chat/ChatSidebar';
+import ChatSidebar, { useSidebarCollapsed } from '@/components/chat/ChatSidebar';
 import Markdown from '@/components/chat/Markdown';
 import NotificationBell from '@/components/NotificationBell';
 import { Logo } from '@/components/ui';
@@ -41,7 +41,7 @@ function Assistant() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, toggleCollapse] = useSidebarCollapsed();
   const [drawer, setDrawer] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -57,11 +57,6 @@ function Assistant() {
   // Patch follows the game: current version unless this chat already picked one.
   const patchList = patches.data?.data || [];
   const effectivePatch = patch && patchList.some((p) => p.version === patch) ? patch : patchList.find((p) => p.is_current)?.version || '';
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read a browser-only preference after hydration
-    setCollapsed(localStorage.getItem('gak.chatSidebar') === 'hidden');
-  }, []);
 
   // Ctrl/Cmd+K focuses the prompt (the global search asks the AI too).
   useEffect(() => {
@@ -164,7 +159,6 @@ function Assistant() {
     } catch { setError('Couldn’t delete that chat.'); }
     qc.invalidateQueries({ queryKey: ['sessions'] });
   };
-  const toggleCollapse = () => setCollapsed((v) => { localStorage.setItem('gak.chatSidebar', v ? 'shown' : 'hidden'); return !v; });
 
   const empty = msgs.length === 0 && !loadingChat;
 
