@@ -141,7 +141,7 @@ function Login() {
           <hr />
           <p className="auth-slogan">Discover. Analyze.<br />Optimize. <span>Win.</span></p>
           <ul className="auth-feats">
-            {[[Gamepad2, 'Game Insights', 'Meta, builds, and playstyle analysis'], [Layers, 'Build Optimizer', 'Create and refine the best builds'], [BarChart3, 'Game Hub', 'Games, data, items and guides']].map(([I, t, d]) => {
+            {[[Gamepad2, 'Game Insights', 'Meta, builds, and playstyle analysis'], [Layers, 'Build Optimizer', 'Create and refine the best builds'], [BarChart3, 'Game Hub', 'Share builds and setups with other players']].map(([I, t, d]) => {
               const Icon = I as typeof Gamepad2;
               return <li key={t as string}><span className="fi"><Icon className="i" /></span><div><b>{t as string}</b><small>{d as string}</small></div></li>;
             })}

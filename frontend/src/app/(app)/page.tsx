@@ -24,11 +24,11 @@ export default function Home() {
           <p>Your all-in-one AI gaming companion.<br />Discover, analyze, optimize and master<br />your favorite games.</p>
           <div className="hero-cta">
             <Link className="btn-primary" href="/assistant"><Sparkles className="i" /> Ask Game AI</Link>
-            <Link className="btn-ghost" href="/games"><Gamepad2 className="i" /> Explore Games</Link>
+            <Link className="btn-ghost" href="/items"><Gamepad2 className="i" /> Explore Games</Link>
           </div>
         </div>
         <nav className="feature-cards" aria-label="Features">
-          <Link href="/games"><Gamepad2 className="i" /><b>Game Hub</b><small>Discover games, data, and patch changes.</small><ChevronRight className="i go" /></Link>
+          <Link href="/games"><Gamepad2 className="i" /><b>Game Hub</b><small>Share your builds and setups, and see what others made.</small><ChevronRight className="i go" /></Link>
           <Link href="/my-builds"><Layers className="i" /><b>Build Lab</b><small>Create, compare, and share your builds.</small><ChevronRight className="i go" /></Link>
           <Link href="/analytics"><BarChart3 className="i" /><b>Game Insights</b><small>Analyze items, patches, and meta changes.</small><ChevronRight className="i go" /></Link>
           <Link href="/optimizer"><Trophy className="i" /><b>Build Optimizer</b><small>Find the best legal build for your goal.</small><ChevronRight className="i go" /></Link>
@@ -54,7 +54,7 @@ export default function Home() {
           </form>
         </Panel>
 
-        <Panel title="Games" icon={<Gamepad2 className="i" />} action={<Link className="link" href="/games">View all <ArrowRight className="i" /></Link>}>
+        <Panel title="Games" icon={<Gamepad2 className="i" />} action={<Link className="link" href="/items">View all <ArrowRight className="i" /></Link>}>
           <div className="pad">
             {games.isLoading ? <Skeleton rows={2} /> : games.error ? <ErrorState error={games.error} retry={games.refetch} /> : (
               <div className="featured-row">

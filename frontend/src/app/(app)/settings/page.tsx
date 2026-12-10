@@ -130,7 +130,7 @@ function DeleteAccount() {
 
 const PLANS = [
   { id: 'free', name: 'Free', Icon: Zap, price: '$0', note: 'forever',
-    features: ['Ask AI', 'Game Hub, items and guides', 'Create, publish and copy builds', 'Saved Builds from other players'] },
+    features: ['Ask AI', 'Game Hub, Item Explorer and guides', 'Create, publish and copy builds', 'Saved Builds from other players'] },
   { id: 'standard', name: 'Standard', Icon: Sparkles, price: null, note: 'per month',
     features: ['Everything in Free', 'More AI questions', 'Build Optimizer runs', 'Priority support'] },
   { id: 'plus', name: 'Plus', Icon: Crown, price: null, note: 'per month',

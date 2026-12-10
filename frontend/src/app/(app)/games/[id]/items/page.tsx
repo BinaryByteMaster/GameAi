@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import { Empty, ErrorState, PageHeader, Pager, Panel, Provenance, Skeleton } from '@/components/ui';
+import { ArrowLeft, ArrowRight, BookOpen, ListChecks, Search } from 'lucide-react';
+import { Empty, ErrorState, GameBadge, Note, PageHeader, Pager, Panel, Provenance, SampleBadge, Skeleton, SupportPill } from '@/components/ui';
 import type { Item } from '@/lib/api';
-import { useCharacters, useGame, useItemCategories, useItems } from '@/lib/queries';
+import { useCharacters, useGame, useGames, useGuides, useItemCategories, useItems, usePatches } from '@/lib/queries';
 
 const PER_PAGE = 48;
 // Stat-type filters for League (tags from the League of Legends Wiki item grid).
@@ -51,6 +51,38 @@ function ItemTile({ it, currency }: { it: Item; currency?: string }) {
 }
 
 const CHARACTERS = 'Characters';
+const INFO = 'Patches & guides';
+
+// The game's patch list and guides (moved here from the old game page).
+function InfoView({ game }: { game: string }) {
+  const guides = useGuides(game);
+  const patches = usePatches(game);
+  return (
+    <div className="grid2">
+      <Panel title="Guides" icon={<BookOpen className="i" />} action={<Link className="link" href={`/guides?game=${game}`}>All guides <ArrowRight className="i" /></Link>}>
+        <div className="pad stack">
+          {guides.isLoading ? <Skeleton /> : guides.error ? <ErrorState error={guides.error} /> : guides.data!.data.length === 0 ? <Empty title="No guides yet" /> :
+            guides.data!.data.slice(0, 4).map((gd) => (
+              <div key={gd.id}><b>{gd.title}</b> {gd.verification_status === 'sample' && <SampleBadge />}<p className="muted">{gd.summary}</p></div>
+            ))}
+        </div>
+      </Panel>
+      <Panel title="Patches" icon={<ListChecks className="i" />}>
+        <div className="pad">
+          {patches.isLoading ? <Skeleton /> : patches.error ? <ErrorState error={patches.error} /> : patches.data!.data.length === 0 ? <Empty title="No patches collected yet" /> : (
+            <table className="table">
+              <thead><tr><th>Version</th><th>Changes</th><th>Source</th></tr></thead>
+              <tbody>{patches.data!.data.map((pt) => (
+                <tr key={pt.version}><td>{pt.version} {pt.is_current && <span className="badge current">Current</span>}</td><td>{pt.changes}</td>
+                  <td>{pt.verification_status === 'sample' ? <SampleBadge /> : pt.provider}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+        </div>
+      </Panel>
+    </div>
+  );
+}
 
 // The game's roster, shown as a tab next to the item sections.
 function CharactersView({ game }: { game: string }) {
@@ -81,6 +113,7 @@ function CharactersView({ game }: { game: string }) {
 export default function ItemsPage() {
   const { id } = useParams<{ id: string }>();
   const game = useGame(id);
+  const games = useGames();
   const cats = useItemCategories(id);
   const [section, setSection] = useState('');
   const [category, setCategory] = useState('');
@@ -102,12 +135,13 @@ export default function ItemsPage() {
   const hasChars = !!game.data?.capabilities?.characters;
   const activeSection = section || sections[0]?.name || (hasChars ? CHARACTERS : '');
   const showChars = activeSection === CHARACTERS;
+  const showInfo = activeSection === INFO;
   const current = sections.find((s) => s.name === activeSection);
-  const searching = q.trim() !== '' && !showChars;
-  const tabs = [...sections.map((s) => ({ name: s.name, count: s.count as number | null })), ...(hasChars ? [{ name: CHARACTERS, count: null }] : [])];
+  const searching = q.trim() !== '' && !showChars && !showInfo;
+  const tabs = [...sections.map((s) => ({ name: s.name, count: s.count as number | null })), ...(hasChars ? [{ name: CHARACTERS, count: null }] : []), { name: INFO, count: null }];
 
   // A search looks through every section; otherwise show the chosen section/category.
-  const items = useItems(showChars ? '' : id, {
+  const items = useItems(showChars || showInfo ? '' : id, {
     q, tag, page, perPage: PER_PAGE,
     section: searching ? '' : activeSection,
     category: searching ? '' : category,
@@ -132,9 +166,26 @@ export default function ItemsPage() {
 
   return (
     <>
-      <PageHeader title="Item Explorer" sub={game.data ? `${game.data.name} ${hasChars ? 'items and characters' : 'items'}, grouped by category${game.data.current_version ? ` (${game.data.current_version})` : ''}.` : undefined}>
-        <Link className="btn-ghost" href={`/games/${id}`}><ArrowLeft className="i sm" /> Back to game</Link>
+      <PageHeader
+        title={game.data ? <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}><GameBadge slug={game.data.slug} name={game.data.name} size={44} />{game.data.name} items</span> : 'Item Explorer'}
+        sub={game.data?.description ?? undefined}
+      >
+        {game.data && <SupportPill level={game.data.support_level} />}
+        {game.data?.current_version && <span className="chip">Patch {game.data.current_version}</span>}
+        {game.data?.version_status === 'sample' && <SampleBadge />}
+        <Link className="btn-ghost" href="/items"><ArrowLeft className="i sm" /> All games</Link>
       </PageHeader>
+
+      <div className="toolbar2 game-switch" aria-label="Game">
+        {games.data?.data.filter((x) => x.capabilities.items).map((x) => (
+          <Link key={x.id} href={`/games/${x.slug}/items`} className={`chip ${x.slug === slug ? 'active' : ''}`} aria-current={x.slug === slug ? 'page' : undefined}>
+            <GameBadge slug={x.slug} name={x.name} size={20} /> {x.name}
+          </Link>
+        ))}
+      </div>
+      {game.data?.support_level === 'planned' && (
+        <Note>Support for {game.data.name} is planned. Its item list is here now; builds and the optimizer come once a permitted data source is connected.</Note>
+      )}
 
       {tabs.length > 1 && (
         <div className="seg" role="tablist" aria-label="Item type">
@@ -147,7 +198,7 @@ export default function ItemsPage() {
         </div>
       )}
 
-      {showChars ? <CharactersView game={id} /> : <>
+      {showInfo ? <InfoView game={id} /> : showChars ? <CharactersView game={id} /> : <>
 
       <div className="toolbar2">
         <label className="field" style={{ flex: 1, maxWidth: 360 }}>
