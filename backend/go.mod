@@ -2,6 +2,8 @@ module github.com/binarybytemaster/gameai/backend
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/MicahParks/keyfunc/v3 v3.9.2
 	github.com/gin-gonic/gin v1.12.0
