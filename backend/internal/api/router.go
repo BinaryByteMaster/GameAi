@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -109,7 +110,7 @@ func (s *Server) ensureProfile(c *gin.Context) {
 	name := u.Name
 	if name == "" && u.Email != "" {
 		name = u.Email
-		if i := indexByte(name, '@'); i > 0 {
+		if i := strings.IndexByte(name, '@'); i > 0 {
 			name = name[:i]
 		}
 	}
@@ -118,15 +119,6 @@ func (s *Server) ensureProfile(c *gin.Context) {
 		return
 	}
 	c.Next()
-}
-
-func indexByte(s string, b byte) int {
-	for i := 0; i < len(s); i++ {
-		if s[i] == b {
-			return i
-		}
-	}
-	return -1
 }
 
 // devLogin is for local development only (DEV_LOGIN=true, refused in production).

@@ -7,7 +7,7 @@ import { Gamepad2, Menu, PanelLeft, Search } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { Logo } from './ui';
 import NotificationBell from './NotificationBell';
-import ChatSidebar from './chat/ChatSidebar';
+import ChatSidebar, { useSidebarCollapsed } from './chat/ChatSidebar';
 
 // Every page except Ask AI uses this shell. It has the same sidebar as Ask AI (without chat
 // history), and the sidebar's hidden state is shared with Ask AI on this device.
@@ -16,15 +16,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { signedIn, ready } = useAuth();
   const [drawer, setDrawer] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read a browser-only preference after hydration
-    setCollapsed(localStorage.getItem('gak.chatSidebar') === 'hidden');
-  }, []);
-  const toggleCollapse = () => setCollapsed((v) => {
-    localStorage.setItem('gak.chatSidebar', v ? 'shown' : 'hidden');
-    return !v;
-  });
+  const [collapsed, toggleCollapse] = useSidebarCollapsed();
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [lastPath, setLastPath] = useState(path);

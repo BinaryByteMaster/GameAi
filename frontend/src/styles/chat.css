@@ -39,9 +39,6 @@
 .cx-hist-head { display: flex; align-items: center; gap: 2px; padding: 0 2px 0 0; }
 .cx-hist-head h4 { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--c-accent2); padding: 8px 12px 6px; }
 .cx-chev { transition: transform .15s; } .cx-chev.rot { transform: rotate(-90deg); }
-.cx .cx-hist-toggle { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); border-radius: 6px; }
-.cx .cx-hist-toggle:hover { color: var(--c-text); }
-.cx-hist-toggle svg { width: 14px; height: 14px; transition: transform .15s; } .cx-hist-toggle svg.rot { transform: rotate(-90deg); }
 .cx-hist-search, .cx-hist-edit { margin: 4px 8px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--c-border); background: var(--c-bg); outline: none; font-size: 14px; }
 .cx-hist-search:focus, .cx-hist-edit:focus { border-color: var(--c-accent); }
 .cx-hist-list { max-height: 320px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #263A52 transparent; }

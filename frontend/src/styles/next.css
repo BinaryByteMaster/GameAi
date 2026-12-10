@@ -3,16 +3,10 @@
 svg.i { width: 20px; height: 20px; flex: none; }
 svg.i.tiny { width: 13px; height: 13px; } svg.i.sm { width: 16px; height: 16px; } svg.i.lg { width: 26px; height: 26px; }
 .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
-.app .sidebar { background: linear-gradient(180deg, rgba(6, 20, 38, .92), rgba(6, 20, 38, .6)); }
-.nav-scrim { display: none; }
-@media (max-width: 900px) { .nav-open .nav-scrim { display: block; position: fixed; inset: var(--topbar) 0 0 0; background: rgba(0, 0, 0, .5); z-index: 45; } }
-.btn-primary.sm-inline { height: 38px; padding: 0 16px; font-size: 14px; }
 .btn-primary { background: linear-gradient(90deg, #007BFF, #00B8FF); color: #fff; }
 .btn-primary:disabled, .btn-ghost:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn-ghost.sm, .btn-primary.sm2 { height: 34px; padding: 0 12px; font-size: 13.5px; border-radius: 9px; }
 .btn-danger { border-color: rgba(255, 90, 106, .6) !important; color: #ffc6cc; }
-.user-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; text-align: left; }
-.user-menu { position: absolute; }
 
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 6px 0 18px; }
 .page-head h1 { font-size: 34px; line-height: 1.1; }
@@ -90,21 +84,6 @@ svg.i.tiny { width: 13px; height: 13px; } svg.i.sm { width: 16px; height: 16px; 
 .items-row span b { color: var(--cyan); margin-right: 4px; }
 
 /* Assistant */
-.chat2 { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; min-height: calc(100vh - var(--topbar) - 120px); }
-@media (max-width: 900px) { .chat2 { grid-template-columns: 1fr; } .chat2 .hist2 { display: none; } }
-.hist2 { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-.hist2 button { text-align: left; padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; color: #dbe8ff; font-size: 13.5px; }
-.hist2 button:hover, .hist2 button.on { border-color: var(--line2); background: rgba(0, 123, 255, .14); }
-.convo { display: flex; flex-direction: column; }
-.msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px; min-height: 340px; max-height: calc(100vh - 320px); }
-.bubble { max-width: 760px; padding: 12px 16px; border-radius: 14px; line-height: 1.55; white-space: pre-wrap; }
-.bubble.user { align-self: flex-end; background: linear-gradient(90deg, rgba(0, 123, 255, .5), rgba(0, 184, 255, .35)); border: 1px solid var(--cyan2); }
-.bubble.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
-.cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.cites span { font-size: 12px; padding: 2px 8px; border-radius: 7px; border: 1px solid var(--line2); color: #cfe0ff; }
-.composer { display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); align-items: center; }
-.composer .input { flex: 1; height: 48px; }
-.composer select { height: 48px; width: auto; }
 
 .chart-box { height: 280px; padding: 8px 14px 14px; }
 .auth-body .dev-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(120, 160, 220, .35); }
@@ -115,21 +94,12 @@ svg.i.tiny { width: 13px; height: 13px; } svg.i.sm { width: 16px; height: 16px; 
 .legal { padding: 18px 28px; }
 .featured-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .gtile .gart::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(0, 0, 0, .55)); }
-.tabs2 { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .mt { margin-top: 18px; }
 .auth-submit:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
-@media (max-width: 900px) { .app .sidebar { background: #061426; z-index: 50; } }
-.hist2 button { display: flex; align-items: center; gap: 8px; }
-.hist2 .panel-h { padding: 4px 4px 8px; }
 
 /* Collapsible sidebar (desktop): full-width pages, like a chat app's side panel toggle */
-.sb-toggle { flex: none; margin-right: -14px; }
-.app.sb-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
-.app.sb-collapsed .sidebar { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
-.app.sb-collapsed .brand { width: auto; margin-right: 24px; }
 #main { grid-column: 2; min-width: 0; }
-.app .sidebar { transition: padding .2s; }
-@media (max-width: 860px) { .sb-toggle { display: none !important; } .app.sb-collapsed { grid-template-columns: minmax(0, 1fr); } .app.sb-collapsed .sidebar { visibility: visible; padding: 18px 16px 24px; } #main { grid-column: 1; } }
+@media (max-width: 860px) { #main { grid-column: 1; } }
 /* Plans */
 .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 18px; }
 .plan { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(4, 12, 32, .6); }
@@ -174,7 +144,6 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 .nbell-list span { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .nbell-list b { font-size: 14px; font-weight: 600; } .nbell-list small { font-size: 13px; color: #94A3B8; } .nbell-list time { font-size: 12px; color: #64748B; }
 .nbell-dot { width: 8px; height: 8px; border-radius: 50%; background: #0EA5E9; flex: none; margin-top: 6px; }
-.nbell.in-shell .nbell-btn { width: 46px; height: 46px; border-radius: 12px; }
 
 /* Sign-in / sign-up card (Kat's approved sample): labeled fields, compact */
 .auth-card.v2 { padding: 36px 40px 26px; border-radius: 28px; }
