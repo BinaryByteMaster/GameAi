@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Empty, ErrorState, PageHeader, Pager, Panel, Provenance, Skeleton } from '@/components/ui';
 import type { Item } from '@/lib/api';
-import { useGame, useItemCategories, useItems } from '@/lib/queries';
+import { useCharacters, useGame, useItemCategories, useItems } from '@/lib/queries';
 
 const PER_PAGE = 48;
 // Stat-type filters for League (tags from the League of Legends Wiki item grid).
@@ -50,6 +50,34 @@ function ItemTile({ it, currency }: { it: Item; currency?: string }) {
   );
 }
 
+const CHARACTERS = 'Characters';
+
+// The game's roster, shown as a tab next to the item sections.
+function CharactersView({ game }: { game: string }) {
+  const chars = useCharacters(game);
+  if (chars.isLoading) return <Skeleton rows={4} />;
+  if (chars.error) return <ErrorState error={chars.error} retry={chars.refetch} />;
+  const list = chars.data!.data;
+  if (list.length === 0) return <Empty title="No characters yet" />;
+  return (
+    <>
+      <div className="grid3">
+        {list.map((c) => (
+          <Panel key={c.id} title={c.name}>
+            <div className="pad">
+              {c.title && <p className="muted" style={{ marginBottom: 6 }}>{c.title}</p>}
+              {c.roles.length > 0 && <div className="kv" style={{ marginBottom: 8 }}>{c.roles.map((r) => <span key={r}>{r}</span>)}</div>}
+              <div className="kv">{Object.entries(c.stats).map(([k, v]) => <span key={k}>{label(k)} {v}</span>)}</div>
+              <p style={{ marginTop: 10 }}><Link className="link" href={`/games/${game}/characters`}>Details and builds <ArrowRight className="i" /></Link></p>
+            </div>
+          </Panel>
+        ))}
+      </div>
+      <Provenance p={list[0]} />
+    </>
+  );
+}
+
 export default function ItemsPage() {
   const { id } = useParams<{ id: string }>();
   const game = useGame(id);
@@ -71,12 +99,15 @@ export default function ItemsPage() {
     }
     return out;
   }, [cats.data]);
-  const activeSection = section || sections[0]?.name || '';
+  const hasChars = !!game.data?.capabilities?.characters;
+  const activeSection = section || sections[0]?.name || (hasChars ? CHARACTERS : '');
+  const showChars = activeSection === CHARACTERS;
   const current = sections.find((s) => s.name === activeSection);
-  const searching = q.trim() !== '';
+  const searching = q.trim() !== '' && !showChars;
+  const tabs = [...sections.map((s) => ({ name: s.name, count: s.count as number | null })), ...(hasChars ? [{ name: CHARACTERS, count: null }] : [])];
 
   // A search looks through every section; otherwise show the chosen section/category.
-  const items = useItems(id, {
+  const items = useItems(showChars ? '' : id, {
     q, tag, page, perPage: PER_PAGE,
     section: searching ? '' : activeSection,
     category: searching ? '' : category,
@@ -101,20 +132,22 @@ export default function ItemsPage() {
 
   return (
     <>
-      <PageHeader title="Item Explorer" sub={game.data ? `${game.data.name} items, grouped by category${game.data.current_version ? ` (${game.data.current_version})` : ''}.` : undefined}>
+      <PageHeader title="Item Explorer" sub={game.data ? `${game.data.name} ${hasChars ? 'items and characters' : 'items'}, grouped by category${game.data.current_version ? ` (${game.data.current_version})` : ''}.` : undefined}>
         <Link className="btn-ghost" href={`/games/${id}`}><ArrowLeft className="i sm" /> Back to game</Link>
       </PageHeader>
 
-      {sections.length > 1 && (
+      {tabs.length > 1 && (
         <div className="seg" role="tablist" aria-label="Item type">
-          {sections.map((s) => (
+          {tabs.map((s) => (
             <button key={s.name} role="tab" aria-selected={activeSection === s.name && !searching} className={activeSection === s.name && !searching ? 'active' : ''}
               onClick={() => { setSection(s.name); setCategory(''); setQ(''); reset(); }}>
-              {s.name} <small>{s.count}</small>
+              {s.name} {s.count != null && <small>{s.count}</small>}
             </button>
           ))}
         </div>
       )}
+
+      {showChars ? <CharactersView game={id} /> : <>
 
       <div className="toolbar2">
         <label className="field" style={{ flex: 1, maxWidth: 360 }}>
@@ -162,6 +195,7 @@ export default function ItemsPage() {
             {first && <Provenance p={first} />}
           </>
         )}
+      </>}
     </>
   );
 }
