@@ -31,6 +31,10 @@ type Config struct {
 	// so the app can be tried without a Supabase project. Refused in production.
 	DevLogin bool
 
+	// MediaDir holds build photos when Supabase Storage is not configured
+	// (development only; production without Supabase keys has photos turned off).
+	MediaDir string
+
 	// AI provider: "mock" (default, clearly labeled) until a hosted provider is approved.
 	AIProvider string
 }
@@ -50,6 +54,7 @@ func Load() (Config, error) {
 		DevLogin:          getBool("DEV_LOGIN", false),
 		AIProvider:        get("AI_PROVIDER", "mock"),
 		SupabaseSecretKey: os.Getenv("SUPABASE_SECRET_KEY"),
+		MediaDir:          get("MEDIA_DIR", ".media"),
 	}
 	c.JWTIssuer = get("SUPABASE_JWT_ISSUER", "")
 	if c.JWTIssuer == "" && c.SupabaseURL != "" {

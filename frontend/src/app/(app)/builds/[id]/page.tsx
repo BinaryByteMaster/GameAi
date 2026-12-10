@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle, Copy, Link2, Pencil } from 'lucide-react';
 import BuildItems, { useTemplate } from '@/components/BuildItems';
+import BuildPhotos from '@/components/BuildPhotos';
 import BuildVideo from '@/components/BuildVideo';
 import SaveButton from '@/components/SaveButton';
 import { ErrorState, Note, PageHeader, Panel, Skeleton } from '@/components/ui';
@@ -43,12 +44,17 @@ export default function BuildPage() {
       </PageHeader>
       {b.is_stale && <Note tone="warn"><AlertTriangle className="i tiny" /> Saved on patch {b.patch}, which is no longer current. Item data may have changed.</Note>}
       {dup.error && <ErrorState error={dup.error} />}
+      {b.photos.length > 0 && (
+        <Panel title="Photos" className="photos-panel">
+          <div className="pad"><BuildPhotos photos={b.photos} title={b.title} /></div>
+        </Panel>
+      )}
       {b.video && (
         <Panel title="How-to video" className="video-panel">
           <div className="pad" style={{ maxWidth: 860 }}><BuildVideo v={b.video} title={b.title} /></div>
         </Panel>
       )}
-      <div className="grid2" style={b.video ? { marginTop: 18 } : undefined}>
+      <div className="grid2" style={b.video || b.photos.length ? { marginTop: 18 } : undefined}>
         <Panel title={t ? `${t.kind}` : 'Items'}>
           <div className="pad"><BuildItems b={b} /></div>
         </Panel>

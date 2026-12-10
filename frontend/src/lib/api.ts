@@ -96,6 +96,11 @@ export type BuildVideo = {
   url: string;
 };
 
+export type BuildPhoto = { id: string; url: string; width: number; height: number };
+
+// Photo URLs from the API's local store (development) are relative to the API.
+export const mediaUrl = (u: string) => (u.startsWith('/') ? `${API_URL}${u}` : u);
+
 export type BuildItem = { position: number; item_id: string | null; name: string; slot: string; quantity: number | null };
 
 export type Item = Provenance & {
@@ -164,6 +169,7 @@ export type Build = {
   items: BuildItem[];
   assumptions: Record<string, unknown>;
   video: BuildVideo | null;
+  photos: BuildPhoto[];
   owner: { id: string; display_name: string };
   is_owner: boolean;
   is_saved: boolean;

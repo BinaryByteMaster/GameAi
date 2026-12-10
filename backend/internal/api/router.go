@@ -15,14 +15,17 @@ import (
 	"github.com/binarybytemaster/gameai/backend/internal/auth"
 	"github.com/binarybytemaster/gameai/backend/internal/config"
 	"github.com/binarybytemaster/gameai/backend/internal/httpx"
+	"github.com/binarybytemaster/gameai/backend/internal/media"
 	"github.com/binarybytemaster/gameai/backend/internal/store"
 )
 
 type Server struct {
-	Cfg      config.Config
-	Store    *store.Store
-	Auth     *auth.Verifier
-	AI       ai.Provider
+	Cfg   config.Config
+	Store *store.Store
+	Auth  *auth.Verifier
+	AI    ai.Provider
+	// Media stores build photos; nil turns photo uploads off.
+	Media    media.Store
 	Log      *slog.Logger
 	chatSlot chan struct{} // bounds concurrent AI streams
 }
@@ -33,7 +36,9 @@ func (s *Server) Router() *gin.Engine {
 	}
 	s.chatSlot = make(chan struct{}, 32)
 	r := gin.New()
-	r.Use(gin.Recovery(), httpx.RequestID(s.Log), httpx.SecurityHeaders(), httpx.CORS(s.Cfg.CORSOrigins), httpx.BodyLimit(s.Cfg.BodyLimit))
+	r.Use(gin.Recovery(), httpx.RequestID(s.Log), httpx.SecurityHeaders(), httpx.CORS(s.Cfg.CORSOrigins), httpx.BodyLimit(s.Cfg.BodyLimit, map[string]int64{
+		"/api/v1/builds/:id/photos": media.MaxUploadBytes + 64<<10, // the photo plus multipart overhead
+	}))
 	r.NoRoute(func(c *gin.Context) { httpx.NotFound(c) })
 
 	v1 := r.Group("/api/v1")
@@ -57,6 +62,9 @@ func (s *Server) Router() *gin.Engine {
 	v1.GET("/analytics", s.analytics)
 	v1.GET("/builds", s.listBuilds)
 	v1.GET("/builds/:id", s.getBuild)
+	if local, ok := s.Media.(media.Local); ok {
+		v1.GET("/media/*path", s.serveLocalMedia(local))
+	}
 
 	// Signed-in only.
 	me := v1.Group("", auth.Required(), s.ensureProfile)
@@ -72,6 +80,8 @@ func (s *Server) Router() *gin.Engine {
 	me.DELETE("/builds/:id", s.deleteBuild)
 	me.POST("/builds/:id/publish", s.publishBuild)
 	me.POST("/builds/:id/duplicate", s.duplicateBuild)
+	me.POST("/builds/:id/photos", s.uploadPhoto)
+	me.DELETE("/builds/:id/photos/:photo", s.deletePhoto)
 	me.POST("/chat", s.chat)
 	me.GET("/chat/sessions", s.listSessions)
 	me.GET("/chat/sessions/:id/messages", s.listMessages)

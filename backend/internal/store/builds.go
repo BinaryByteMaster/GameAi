@@ -33,14 +33,15 @@ type Build struct {
 	Items       []BuildItem     `json:"items"`
 	Assumptions json.RawMessage `json:"assumptions"`
 	// Video is the how-to video the author linked, or nil.
-	Video       *Video     `json:"video"`
-	Owner       BuildOwner `json:"owner"`
-	IsOwner     bool       `json:"is_owner"`
-	IsSaved     bool       `json:"is_saved"`
-	ForkedFrom  *uuid.UUID `json:"forked_from"`
-	PublishedAt *time.Time `json:"published_at"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+	Video       *Video       `json:"video"`
+	Photos      []BuildPhoto `json:"photos"`
+	Owner       BuildOwner   `json:"owner"`
+	IsOwner     bool         `json:"is_owner"`
+	IsSaved     bool         `json:"is_saved"`
+	ForkedFrom  *uuid.UUID   `json:"forked_from"`
+	PublishedAt *time.Time   `json:"published_at"`
+	CreatedAt   time.Time    `json:"created_at"`
+	UpdatedAt   time.Time    `json:"updated_at"`
 }
 
 type BuildGame struct {
@@ -90,6 +91,9 @@ func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID)
 	}
 	if err := rows.Err(); err != nil || len(out) == 0 {
 		return out, err
+	}
+	if err := s.loadPhotos(ctx, out); err != nil {
+		return nil, err
 	}
 	idx := map[uuid.UUID]int{}
 	for i, v := range versionIDs {
@@ -601,6 +605,11 @@ func (s *Store) DuplicateBuild(ctx context.Context, id, owner uuid.UUID) (uuid.U
 	  SELECT v.id, bi.position, bi.item_id, bi.item_name, bi.slot, bi.quantity FROM v, build_items bi
 	  JOIN build_versions sv ON sv.id = bi.build_version_id WHERE sv.build_id = $1 AND sv.version = $3`,
 		id, newID, src.Version); err != nil {
+		return uuid.Nil, err
+	}
+	// The copy shares the photo files (deleted only when no build uses them).
+	if _, err := tx.Exec(ctx, `INSERT INTO build_photos (build_id, position, object_path, width, height, bytes)
+	  SELECT $2, position, object_path, width, height, bytes FROM build_photos WHERE build_id = $1`, id, newID); err != nil {
 		return uuid.Nil, err
 	}
 	return newID, tx.Commit(ctx)

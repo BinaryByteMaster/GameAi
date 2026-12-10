@@ -2,13 +2,19 @@
 
 import Link from 'next/link';
 import { AlertTriangle, Globe, Lock, PlayCircle } from 'lucide-react';
-import type { Build } from '@/lib/api';
+import { mediaUrl, type Build } from '@/lib/api';
 import BuildItems from './BuildItems';
 import { PROVIDER_NAMES } from './BuildVideo';
 
 export default function BuildCard({ b, children }: { b: Build; children?: React.ReactNode }) {
   return (
     <article className="bcard">
+      {b.photos?.length > 0 && (
+        <Link className="bcard-cover" href={`/builds/${b.id}`} tabIndex={-1} aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={mediaUrl(b.photos[0].url)} alt="" loading="lazy" />
+        </Link>
+      )}
       <h3>
         <Link href={`/builds/${b.id}`}>{b.title}</Link>
         {b.visibility === 'public' ? <Globe className="i tiny" aria-label="Public" /> : <Lock className="i tiny" aria-label="Private" />}

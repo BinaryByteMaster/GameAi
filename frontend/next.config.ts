@@ -9,7 +9,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.ytimg.com",
+  // Build photos come from Supabase Storage (or the API itself in development).
+  `img-src 'self' data: blob: https://i.ytimg.com ${api} ${supabase}`.trim(),
   // Build how-to videos play in the host's own player (components/BuildVideo.tsx).
   "frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://clips.twitch.tv https://player.vimeo.com",
   "font-src 'self'",
