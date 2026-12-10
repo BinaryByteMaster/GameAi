@@ -15,6 +15,9 @@ type BuildItem struct {
 	Position int        `json:"position"`
 	ItemID   *uuid.UUID `json:"item_id"`
 	Name     string     `json:"name"`
+	// Slot is a key of the game's build template (see buildtemplates.go).
+	Slot     string   `json:"slot"`
+	Quantity *float64 `json:"quantity"`
 }
 
 type Build struct {
@@ -110,7 +113,7 @@ func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID)
 			out[i].IsSaved = saved[out[i].ID]
 		}
 	}
-	irows, err := s.DB.Query(ctx, `SELECT build_version_id, position, item_id, item_name FROM build_items
+	irows, err := s.DB.Query(ctx, `SELECT build_version_id, position, item_id, item_name, slot, quantity::float8 FROM build_items
 	  WHERE build_version_id = ANY($1) ORDER BY build_version_id, position`, versionIDs)
 	if err != nil {
 		return nil, err
@@ -119,10 +122,17 @@ func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID)
 	for irows.Next() {
 		var vid uuid.UUID
 		var it BuildItem
-		if err := irows.Scan(&vid, &it.Position, &it.ItemID, &it.Name); err != nil {
+		var slot *string
+		if err := irows.Scan(&vid, &it.Position, &it.ItemID, &it.Name, &slot, &it.Quantity); err != nil {
 			return nil, err
 		}
-		out[idx[vid]].Items = append(out[idx[vid]].Items, it)
+		b := &out[idx[vid]]
+		if slot != nil {
+			it.Slot = *slot
+		} else if t := TemplateFor(b.Game.Slug); t != nil {
+			it.Slot = t.DefaultSlot // saved before builds had slots
+		}
+		b.Items = append(b.Items, it)
 	}
 	return out, irows.Err()
 }
@@ -216,32 +226,118 @@ type BuildInput struct {
 	Character   *string         `json:"character"`
 	Title       *string         `json:"title"`
 	Description *string         `json:"description"`
-	Items       *[]string       `json:"items"`
+	Items       *[]ItemEntry    `json:"items"`
 	Assumptions json.RawMessage `json:"assumptions"`
 }
 
-// resolveItems checks each item name against the game's current item data.
-// Games without item data accept no items (no fake support).
-func resolveItems(ctx context.Context, tx pgx.Tx, gameID uuid.UUID, names []string) ([]BuildItem, error) {
-	if len(names) > 6 {
-		return nil, fmt.Errorf("%w: a build has at most 6 items", ErrInvalid)
+// ItemEntry is one item sent for a build: a bare name (goes in the game's
+// default slot) or {"name", "slot", "quantity"}.
+type ItemEntry struct {
+	Name     string   `json:"name"`
+	Slot     string   `json:"slot"`
+	Quantity *float64 `json:"quantity"`
+}
+
+func (e *ItemEntry) UnmarshalJSON(b []byte) error {
+	var name string
+	if err := json.Unmarshal(b, &name); err == nil {
+		*e = ItemEntry{Name: name}
+		return nil
 	}
-	out := make([]BuildItem, 0, len(names))
-	for i, n := range names {
-		n = strings.TrimSpace(n)
-		var id uuid.UUID
-		var name string
-		err := tx.QueryRow(ctx, `SELECT gi.id, iv.name FROM item_versions iv
+	type plain ItemEntry
+	var p plain
+	if err := json.Unmarshal(b, &p); err != nil {
+		return fmt.Errorf("an item must be a name or an object with name, slot and quantity")
+	}
+	*e = ItemEntry(p)
+	return nil
+}
+
+// resolveItems checks each entry against the game's build template and its
+// current item data, and returns the items grouped in the template's slot
+// order. Games without a template accept no items (no fake support).
+func resolveItems(ctx context.Context, tx pgx.Tx, gameID uuid.UUID, slug string, entries []ItemEntry) ([]BuildItem, error) {
+	if len(entries) == 0 {
+		return []BuildItem{}, nil
+	}
+	t := TemplateFor(slug)
+	if t == nil {
+		return nil, fmt.Errorf("%w: this game does not support builds yet", ErrInvalid)
+	}
+	if len(entries) > MaxBuildEntries {
+		return nil, fmt.Errorf("%w: a build has at most %d items", ErrInvalid, MaxBuildEntries)
+	}
+	bySlot := map[string][]BuildItem{}
+	for _, e := range entries {
+		key := strings.TrimSpace(e.Slot)
+		if key == "" {
+			key = t.DefaultSlot
+		}
+		sl := t.slot(key)
+		if sl == nil {
+			return nil, fmt.Errorf("%w: unknown slot %q for this game", ErrInvalid, key)
+		}
+		if len(bySlot[key]) >= sl.Max {
+			if sl.Max == 1 {
+				return nil, fmt.Errorf("%w: %s holds one item", ErrInvalid, sl.Label)
+			}
+			return nil, fmt.Errorf("%w: %s holds at most %d items", ErrInvalid, sl.Label, sl.Max)
+		}
+		q := e.Quantity
+		switch {
+		case sl.Quantity == "" && q != nil:
+			return nil, fmt.Errorf("%w: %s does not take a quantity", ErrInvalid, sl.Label)
+		case q != nil && (*q <= 0 || *q > 1000000):
+			return nil, fmt.Errorf("%w: quantity must be more than 0 and at most 1,000,000", ErrInvalid)
+		case q != nil && sl.Quantity == QtyCount && *q != float64(int64(*q)):
+			return nil, fmt.Errorf("%w: %s needs a whole number", ErrInvalid, sl.Label)
+		case q != nil:
+			r := float64(int64(*q*100+0.5)) / 100 // the column keeps 2 decimals
+			q = &r
+		}
+		n := strings.TrimSpace(e.Name)
+		// A name can appear in more than one category (Minecraft); pick a fitting one.
+		rows, err := tx.Query(ctx, `SELECT gi.id, iv.name, coalesce(ic.section, ''), coalesce(ic.name, '') FROM item_versions iv
 		  JOIN game_items gi ON gi.id = iv.item_id
 		  JOIN game_versions gv ON gv.id = iv.game_version_id AND gv.is_current
-		  WHERE gi.game_id = $1 AND lower(iv.name) = lower($2)`, gameID, n).Scan(&id, &name)
+		  LEFT JOIN item_categories ic ON ic.id = iv.category_id
+		  WHERE gi.game_id = $1 AND lower(iv.name) = lower($2) ORDER BY ic.position NULLS LAST`, gameID, n)
 		if err != nil {
-			if err == pgx.ErrNoRows {
-				return nil, fmt.Errorf("%w: unknown item %q for this game's current patch", ErrInvalid, n)
-			}
 			return nil, err
 		}
-		out = append(out, BuildItem{Position: i, ItemID: &id, Name: name})
+		var found, fit bool
+		var id uuid.UUID
+		var name string
+		for rows.Next() {
+			var rid uuid.UUID
+			var rname, sec, cat string
+			if err := rows.Scan(&rid, &rname, &sec, &cat); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			found = true
+			if !fit && sl.fits(sec, cat) {
+				fit, id, name = true, rid, rname
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		if !found {
+			return nil, fmt.Errorf("%w: unknown item %q for this game's current patch", ErrInvalid, n)
+		}
+		if !fit {
+			return nil, fmt.Errorf("%w: %q does not fit %s", ErrInvalid, n, sl.Label)
+		}
+		bySlot[key] = append(bySlot[key], BuildItem{ItemID: &id, Name: name, Slot: key, Quantity: q})
+	}
+	out := make([]BuildItem, 0, len(entries))
+	for _, sl := range t.Slots {
+		for _, it := range bySlot[sl.Key] {
+			it.Position = len(out)
+			out = append(out, it)
+		}
 	}
 	return out, nil
 }
@@ -259,8 +355,8 @@ func writeVersion(ctx context.Context, tx pgx.Tx, buildID, gameID uuid.UUID, ver
 		return err
 	}
 	for _, it := range items {
-		if _, err := tx.Exec(ctx, `INSERT INTO build_items (build_version_id, position, item_id, item_name) VALUES ($1, $2, $3, $4)`,
-			vid, it.Position, it.ItemID, it.Name); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO build_items (build_version_id, position, item_id, item_name, slot, quantity) VALUES ($1, $2, $3, $4, $5, $6)`,
+			vid, it.Position, it.ItemID, it.Name, it.Slot, it.Quantity); err != nil {
 			return err
 		}
 	}
@@ -306,11 +402,11 @@ func (s *Store) CreateBuild(ctx context.Context, owner uuid.UUID, in BuildInput)
 		}
 		charID = &id
 	}
-	var names []string
+	var entries []ItemEntry
 	if in.Items != nil {
-		names = *in.Items
+		entries = *in.Items
 	}
-	items, err := resolveItems(ctx, tx, game.ID, names)
+	items, err := resolveItems(ctx, tx, game.ID, game.Slug, entries)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -366,16 +462,33 @@ func (s *Store) UpdateBuild(ctx context.Context, id, owner uuid.UUID, in BuildIn
 		return fmt.Errorf("%w: description is too long", ErrInvalid)
 	}
 	if in.Items != nil || len(in.Assumptions) > 0 {
-		var names []string
+		var slug string
+		if err := tx.QueryRow(ctx, `SELECT slug FROM games WHERE id = $1`, gameID).Scan(&slug); err != nil {
+			return err
+		}
+		var entries []ItemEntry
 		if in.Items != nil {
-			names = *in.Items
+			entries = *in.Items
 		} else {
-			if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(bi.item_name ORDER BY bi.position), '{}') FROM build_items bi
-			  JOIN build_versions v ON v.id = bi.build_version_id WHERE v.build_id = $1 AND v.version = $2`, id, version).Scan(&names); err != nil {
+			rows, err := tx.Query(ctx, `SELECT bi.item_name, coalesce(bi.slot, ''), bi.quantity::float8 FROM build_items bi
+			  JOIN build_versions v ON v.id = bi.build_version_id WHERE v.build_id = $1 AND v.version = $2 ORDER BY bi.position`, id, version)
+			if err != nil {
+				return err
+			}
+			for rows.Next() {
+				var e ItemEntry
+				if err := rows.Scan(&e.Name, &e.Slot, &e.Quantity); err != nil {
+					rows.Close()
+					return err
+				}
+				entries = append(entries, e)
+			}
+			rows.Close()
+			if err := rows.Err(); err != nil {
 				return err
 			}
 		}
-		items, err := resolveItems(ctx, tx, gameID, names)
+		items, err := resolveItems(ctx, tx, gameID, slug, entries)
 		if err != nil {
 			return err
 		}
@@ -449,8 +562,8 @@ func (s *Store) DuplicateBuild(ctx context.Context, id, owner uuid.UUID) (uuid.U
 	}
 	if _, err := tx.Exec(ctx, `WITH v AS (INSERT INTO build_versions (build_id, version, game_version_id, patch, assumptions)
 	    SELECT $2, 1, game_version_id, patch, assumptions FROM build_versions WHERE build_id = $1 AND version = $3 RETURNING id)
-	  INSERT INTO build_items (build_version_id, position, item_id, item_name)
-	  SELECT v.id, bi.position, bi.item_id, bi.item_name FROM v, build_items bi
+	  INSERT INTO build_items (build_version_id, position, item_id, item_name, slot, quantity)
+	  SELECT v.id, bi.position, bi.item_id, bi.item_name, bi.slot, bi.quantity FROM v, build_items bi
 	  JOIN build_versions sv ON sv.id = bi.build_version_id WHERE sv.build_id = $1 AND sv.version = $3`,
 		id, newID, src.Version); err != nil {
 		return uuid.Nil, err

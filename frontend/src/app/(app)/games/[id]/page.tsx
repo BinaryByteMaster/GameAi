@@ -31,7 +31,7 @@ export default function GameHubGamePage() {
       >
         <Link className="btn-ghost" href="/games"><ArrowLeft className="i sm" /> All games</Link>
         {g.capabilities.items && <Link className="btn-ghost" href={`/games/${id}/items`}><Boxes className="i sm" /> Items</Link>}
-        <Link className="btn-primary" href={signedIn ? '/my-builds' : '/login'}><Plus className="i sm" /> Share a build</Link>
+        <Link className="btn-primary" href={signedIn ? `/my-builds?new=${id}` : '/login'}><Plus className="i sm" /> Share a {g.build_template?.noun || 'build'}</Link>
       </PageHeader>
 
       <div className="toolbar2">

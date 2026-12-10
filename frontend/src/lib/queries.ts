@@ -3,9 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type Build, type Character, type Game, type Guide, type Item, type ItemCategory, type List, type Patch } from './api';
 
-const qs = (o: Record<string, string | number | undefined>) => {
+const qs = (o: Record<string, string | number | string[] | undefined>) => {
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '') p.set(k, String(v));
+  for (const [k, v] of Object.entries(o)) {
+    if (Array.isArray(v)) v.filter(Boolean).forEach((x) => p.append(k, x));
+    else if (v !== undefined && v !== '') p.set(k, String(v));
+  }
   const s = p.toString();
   return s ? `?${s}` : '';
 };
@@ -15,7 +18,8 @@ export const useGames = (q = '', support = '') =>
 
 export const useGame = (id: string) => useQuery({ queryKey: ['game', id], queryFn: () => api<Game>(`/games/${id}`), enabled: !!id });
 
-export type ItemFilter = { q?: string; tag?: string; section?: string; category?: string; page?: number; perPage?: number };
+// section and category may list several values: an item matches any of them.
+export type ItemFilter = { q?: string; tag?: string; section?: string | string[]; category?: string | string[]; page?: number; perPage?: number };
 
 export const useItems = (game: string, f: ItemFilter = {}) =>
   useQuery({

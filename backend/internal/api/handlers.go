@@ -57,7 +57,11 @@ func (s *Server) listItems(c *gin.Context) {
 		return
 	}
 	p := httpx.Paging(c)
-	f := store.ItemFilter{Q: c.Query("q"), Tag: c.Query("tag"), Section: c.Query("section"), Category: c.Query("category")}
+	f := store.ItemFilter{Q: c.Query("q"), Tag: c.Query("tag"), Sections: c.QueryArray("section"), Categories: c.QueryArray("category")}
+	if len(f.Sections)+len(f.Categories) > 40 {
+		httpx.Fail(c, http.StatusBadRequest, "bad_request", "Too many section or category filters")
+		return
+	}
 	list, total, err := s.Store.ListItems(c.Request.Context(), g.ID, f, p.PerPage, p.Offset)
 	if err != nil {
 		httpx.Internal(c, s.Log, err)

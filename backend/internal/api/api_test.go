@@ -601,3 +601,114 @@ func TestDeleteAccount(t *testing.T) {
 	code, body = e.do("GET", "/builds/"+build, bob, nil)
 	expect(t, code, 404, body)
 }
+
+func TestBuildsForEveryGame(t *testing.T) {
+	e := setup(t)
+	alice := e.token("Alice")
+
+	// Every catalog game exposes a build template and the builds capability.
+	code, body := e.do("GET", "/games?per_page=50", "", nil)
+	expect(t, code, 200, body)
+	for _, g := range body["data"].([]any) {
+		gm := g.(map[string]any)
+		if gm["build_template"] == nil || gm["capabilities"].(map[string]any)["builds"] != true {
+			t.Fatalf("%s has no build template or builds capability: %v", gm["slug"], gm)
+		}
+	}
+
+	slot := func(s, n string) map[string]any { return map[string]any{"slot": s, "name": n} }
+	qty := func(s, n string, q float64) map[string]any {
+		return map[string]any{"slot": s, "name": n, "quantity": q}
+	}
+	ok := []struct {
+		game  string
+		items []any
+	}{
+		{"valorant", []any{slot("sidearm", "Classic"), slot("primary", "Guardian"), slot("shield", "Light Armor")}},
+		{"call-of-duty", []any{slot("primary", "Axion"), slot("secondary", "Krait P68"), slot("lethal", "C4")}},
+		{"dota-2", []any{slot("core", "Blades of Attack"), slot("neutral", "Arcane Ring")}},
+		{"minecraft", []any{qty("materials", "Block of Bamboo", 64), slot("gear", "Axe")}},
+		{"factorio", []any{qty("machines", "Accumulator", 12), qty("outputs", "Advanced circuit", 7.5)}},
+		{"satisfactory", []any{qty("inputs", "Bauxite", 120), qty("outputs", "Aluminum Casing", 60), slot("equipment", "Blade Runners")}},
+		{"league-of-legends", []any{"Infinity Edge", slot("starter", "Cull")}},
+	}
+	for _, c := range ok {
+		code, body = e.do("POST", "/builds", alice, map[string]any{"game": c.game, "title": c.game + " setup", "items": c.items})
+		expect(t, code, 201, body)
+		items := body["items"].([]any)
+		if len(items) != len(c.items) {
+			t.Fatalf("%s: want %d items: %v", c.game, len(c.items), items)
+		}
+		// Items come back grouped in the template's slot order.
+		code, g := e.do("GET", "/games/"+c.game, "", nil)
+		expect(t, code, 200, g)
+		order := map[string]int{}
+		for i, s := range g["build_template"].(map[string]any)["slots"].([]any) {
+			order[s.(map[string]any)["key"].(string)] = i
+		}
+		for i := 1; i < len(items); i++ {
+			a, b := items[i-1].(map[string]any), items[i].(map[string]any)
+			if order[a["slot"].(string)] > order[b["slot"].(string)] || b["position"].(float64) != float64(i) {
+				t.Fatalf("%s: items not grouped by slot: %v", c.game, items)
+			}
+		}
+		if c.game == "factorio" && items[1].(map[string]any)["quantity"] != 7.5 {
+			t.Fatalf("quantity not kept: %v", items)
+		}
+		if c.game == "league-of-legends" && (items[0].(map[string]any)["slot"] != "starter" || items[1].(map[string]any)["slot"] != "core") {
+			t.Fatalf("bare names go in the default slot: %v", items)
+		}
+	}
+
+	bad := []struct {
+		game  string
+		items []any
+	}{
+		{"valorant", []any{slot("primary", "Classic")}},                              // a sidearm is not a primary
+		{"valorant", []any{slot("primary", "Guardian"), slot("primary", "Bulldog")}}, // one primary only
+		{"valorant", []any{qty("primary", "Guardian", 2)}},                           // no quantity here
+		{"minecraft", []any{qty("materials", "Block of Bamboo", 1.5)}},               // counts are whole
+		{"factorio", []any{slot("reactors", "Accumulator")}},                         // unknown slot
+		{"satisfactory", []any{qty("inputs", "Bauxite", -1)}},
+		{"league-of-legends", []any{slot("starter", "Infinity Edge")}},
+	}
+	for _, c := range bad {
+		code, body = e.do("POST", "/builds", alice, map[string]any{"game": c.game, "title": "Bad", "items": c.items})
+		expect(t, code, 422, body)
+	}
+
+	// Public builds of every game show up in the hub's per-game feed, and a copy keeps slots and quantities.
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "factorio", "title": "Green circuits", "items": []any{qty("machines", "Accumulator", 3)}})
+	expect(t, code, 201, body)
+	id := body["id"].(string)
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": true})
+	expect(t, code, 200, body)
+	code, body = e.do("GET", "/builds?game=factorio", "", nil)
+	expect(t, code, 200, body)
+	if body["total"].(float64) != 1 {
+		t.Fatalf("want 1 public factorio build: %v", body)
+	}
+	code, body = e.do("POST", "/builds/"+id+"/duplicate", e.token("Bob"), nil)
+	expect(t, code, 201, body)
+	it := body["items"].([]any)[0].(map[string]any)
+	if it["slot"] != "machines" || it["quantity"] != 3.0 {
+		t.Fatalf("copy lost slot or quantity: %v", it)
+	}
+
+	// Editing only the notes keeps items; editing assumptions re-saves them as a new version.
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"assumptions": map[string]any{"belts": "yellow"}})
+	expect(t, code, 200, body)
+	it = body["items"].([]any)[0].(map[string]any)
+	if body["version"].(float64) != 2 || it["slot"] != "machines" || it["quantity"] != 3.0 {
+		t.Fatalf("new version lost items: %v", body)
+	}
+
+	// The item list takes several categories at once (one build slot).
+	code, body = e.do("GET", "/games/valorant/items?category=Rifles&category=Sidearms&per_page=100", "", nil)
+	expect(t, code, 200, body)
+	for _, x := range body["data"].([]any) {
+		if c := x.(map[string]any)["category"]; c != "Rifles" && c != "Sidearms" {
+			t.Fatalf("unexpected category %v", c)
+		}
+	}
+}

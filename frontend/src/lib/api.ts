@@ -63,7 +63,31 @@ export type Game = {
   capabilities: Record<string, boolean>;
   current_version: string | null;
   version_status: string | null;
+  build_template: BuildTemplate | null;
 };
+
+// The shape of a build in one game, from the API (backend store/buildtemplates.go).
+export type BuildSlot = {
+  key: string;
+  label: string;
+  hint?: string;
+  max: number;
+  ordered: boolean;
+  sections: string[] | null;
+  categories: string[] | null;
+  default_category?: string;
+  quantity?: 'count' | 'per_min';
+};
+
+export type BuildTemplate = {
+  kind: string;
+  noun: string;
+  character?: string;
+  slots: BuildSlot[];
+  default_slot: string;
+};
+
+export type BuildItem = { position: number; item_id: string | null; name: string; slot: string; quantity: number | null };
 
 export type Item = Provenance & {
   id: string;
@@ -128,7 +152,7 @@ export type Build = {
   version: number;
   patch: string | null;
   is_stale: boolean;
-  items: { position: number; item_id: string | null; name: string }[];
+  items: BuildItem[];
   assumptions: Record<string, unknown>;
   owner: { id: string; display_name: string };
   is_owner: boolean;
@@ -178,7 +202,7 @@ export type BuildInput = {
   character?: string | null;
   title?: string;
   description?: string | null;
-  items?: string[];
+  items?: (string | { name: string; slot: string; quantity?: number | null })[];
   assumptions?: Record<string, unknown>;
 };
 

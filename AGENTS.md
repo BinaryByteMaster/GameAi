@@ -83,3 +83,4 @@ Working end-to-end feature, tests passing, no fake data presented as real, autho
 - P0: Compose, .env.example, Makefile, CI written; db + migrations verified on pgvector image; Docker image builds and CI not yet run here.
 - Open decisions for Kat: Supabase project keys, AI provider (P4).
 - Next: P0 CI green, then P3 LoL Data Dragon collector.
+- 2026-12-10: Build Lab supports every catalog game: per-game build templates (backend/internal/store/buildtemplates.go) with slots and optional quantities; migration 0009 adds build_items.slot/quantity.

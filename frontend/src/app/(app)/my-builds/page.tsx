@@ -6,74 +6,162 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Copy, Globe, Lock, Pencil, Plus, Scale, Trash2, Wand2, X } from 'lucide-react';
 import BuildCard from '@/components/BuildCard';
 import { Empty, ErrorState, Note, PageHeader, Panel, SignInPrompt, Skeleton } from '@/components/ui';
-import { api, type Build, type BuildInput } from '@/lib/api';
+import BuildItems from '@/components/BuildItems';
+import { api, type Build, type BuildInput, type BuildSlot } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useCharacters, useItems, useMyBuilds } from '@/lib/queries';
+import { useCharacters, useGames, useItemCategories, useItems, useMyBuilds } from '@/lib/queries';
 
-const GAME = 'league-of-legends';
+type Pick = { name: string; slot: string; quantity: number | null };
 
-function BuildForm({ initial, onDone }: { initial?: Build; onDone: () => void }) {
+const fitsSlot = (slot: BuildSlot, section: string, category: string) =>
+  (!slot.sections?.length && !slot.categories?.length) || !!slot.sections?.includes(section) || !!slot.categories?.includes(category);
+
+// One slot of a build (e.g. "Core items", "Primary weapon", "Inputs"): what is
+// picked, and when open, a picker limited to the items that fit the slot.
+function SlotEditor({ game, slot, picks, open, onOpen, onChange }: {
+  game: string; slot: BuildSlot; picks: Pick[]; open: boolean; onOpen: () => void; onChange: (p: Pick[]) => void;
+}) {
+  const cats = useItemCategories(open ? game : '');
+  const fitting = (cats.data?.data || []).filter((c) => fitsSlot(slot, c.section, c.name));
+  const [cat, setCat] = useState(slot.default_category || '');
+  const [q, setQ] = useState('');
+  const chosen = fitting.find((c) => c.name === cat);
+  const items = useItems(open ? game : '', {
+    q,
+    section: chosen && !q ? chosen.section : slot.sections || undefined,
+    category: chosen && !q ? chosen.name : slot.categories || undefined,
+    perPage: 60,
+  });
+  const full = picks.length >= slot.max;
+  const add = (name: string) => {
+    const p: Pick = { name, slot: slot.key, quantity: slot.quantity === 'count' ? 1 : null };
+    onChange(slot.max === 1 ? [p] : [...picks, p]);
+  };
+  const setQty = (i: number, v: string) => onChange(picks.map((p, j) => (j === i ? { ...p, quantity: v === '' ? null : Number(v) } : p)));
+
+  return (
+    <div className={`slot-box ${open ? 'open' : ''}`}>
+      <div className="slot-head">
+        <b>{slot.label}</b>
+        <small>{slot.max === 1 ? 'Pick one' : `${picks.length}/${slot.max}`}{slot.hint ? ` · ${slot.hint}` : ''}</small>
+        {!open && <button type="button" className="btn-ghost sm" onClick={onOpen}><Plus className="i sm" /> {picks.length ? 'Change' : 'Add'}</button>}
+      </div>
+      <div className="picked">
+        {picks.length === 0 ? <small className="muted">Nothing picked</small> : picks.map((p, i) => (
+          <span key={`${p.name}-${i}`} className="pick">
+            {slot.ordered && <b>{i + 1}</b>}{p.name}
+            {slot.quantity && (
+              <input type="number" min={slot.quantity === 'count' ? 1 : 0.01} max={1000000} step={slot.quantity === 'count' ? 1 : 0.01}
+                value={p.quantity ?? ''} placeholder={slot.quantity === 'per_min' ? '/min' : 'qty'}
+                aria-label={`${p.name} ${slot.quantity === 'per_min' ? 'per minute' : 'quantity'}`} onChange={(e) => setQty(i, e.target.value)} />
+            )}
+            {slot.quantity === 'per_min' && <small className="muted">/min</small>}
+            <button type="button" aria-label={`Remove ${p.name}`} onClick={() => onChange(picks.filter((_, j) => j !== i))}><X className="i tiny" /></button>
+          </span>
+        ))}
+      </div>
+      {open && (
+        <>
+          {fitting.length > 1 && (
+            <div className="toolbar2 cat-chips" style={{ margin: 0 }}>
+              <button type="button" className={`chip ${cat === '' ? 'active' : ''}`} onClick={() => setCat('')}>All</button>
+              {fitting.map((c) => (
+                <button type="button" key={c.id} className={`chip ${cat === c.name ? 'active' : ''}`} onClick={() => setCat(c.name)}>
+                  {c.name}<small>{c.count}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${slot.label.toLowerCase()}`}
+            aria-label={`Search items for ${slot.label}`} style={{ maxWidth: 320 }} />
+          {items.isLoading ? <small className="muted">Loading items…</small> : items.error ? <ErrorState error={items.error} /> : (
+            <div className="pick-list">
+              {items.data?.data.length === 0 && <small className="muted">No items match.</small>}
+              {items.data?.data.map((it) => (
+                <button type="button" key={it.id} className="chip" disabled={(full && slot.max !== 1) || picks.some((p) => p.name === it.name)} onClick={() => add(it.name)}>
+                  <Plus className="i tiny" /> {it.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {(items.data?.total ?? 0) > 60 && <small className="muted">Showing 60 of {items.data!.total}. Search or pick a category to narrow it.</small>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialGame?: string; onDone: () => void }) {
   const qc = useQueryClient();
-  const chars = useCharacters(GAME);
-  const [pickQ, setPickQ] = useState('');
-  // Legendary items by default; a search looks through every shop item.
-  const items = useItems(GAME, { q: pickQ, section: 'Shop items', category: pickQ ? '' : 'Legendary', perPage: 40 });
+  const games = useGames();
+  const buildable = (games.data?.data || []).filter((g) => g.build_template);
+  const [gameSlug, setGameSlug] = useState(initial?.game.slug || initialGame || 'league-of-legends');
+  const game = buildable.find((g) => g.slug === gameSlug);
+  const t = game?.build_template ?? null;
+  const hasChars = !!(t?.character && game?.capabilities.characters);
+  const chars = useCharacters(hasChars ? gameSlug : '');
   const [title, setTitle] = useState(initial?.title || '');
   const [description, setDescription] = useState(initial?.description || '');
   const [character, setCharacter] = useState(initial?.character || '');
-  const [picked, setPicked] = useState<string[]>(initial?.items.map((i) => i.name) || []);
+  const [picks, setPicks] = useState<Pick[]>(initial?.items.map((i) => ({ name: i.name, slot: i.slot, quantity: i.quantity })) || []);
+  const [openSlot, setOpenSlot] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (body: BuildInput) =>
-      initial ? api<Build>(`/builds/${initial.id}`, { method: 'PATCH', json: body }) : api<Build>('/builds', { method: 'POST', json: { ...body, game: GAME } }),
+      initial ? api<Build>(`/builds/${initial.id}`, { method: 'PATCH', json: body }) : api<Build>('/builds', { method: 'POST', json: { ...body, game: gameSlug } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-builds'] });
       qc.invalidateQueries({ queryKey: ['builds'] });
       onDone();
     },
   });
+  const noun = t?.noun || 'build';
+  const current = openSlot ?? t?.slots[0]?.key ?? null;
 
   return (
-    <Panel title={initial ? `Edit “${initial.title}”` : 'New build'} action={<button className="iconbtn" aria-label="Close" onClick={onDone}><X className="i" /></button>}>
+    <Panel title={initial ? `Edit “${initial.title}”` : `New ${noun}`} action={<button className="iconbtn" aria-label="Close" onClick={onDone}><X className="i" /></button>}>
       <form
         className="form pad"
         onSubmit={(e) => {
           e.preventDefault();
-          const body: BuildInput = { title, description: description || null, items: picked };
-          if (!initial) body.character = character || null;
+          const body: BuildInput = { title, description: description || null, items: picks.map((p) => ({ name: p.name, slot: p.slot, quantity: p.quantity })) };
+          if (!initial) body.character = hasChars ? character || null : null;
           save.mutate(body);
         }}
       >
         <div className="row">
           <label><span>Title</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required /></label>
-          <label><span>Game</span><select disabled value={GAME}><option value={GAME}>League of Legends</option></select></label>
           <label>
-            <span>Character</span>
-            <select value={character} onChange={(e) => setCharacter(e.target.value)} disabled={!!initial}>
-              <option value="">Any</option>
-              {chars.data?.data.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+            <span>Game</span>
+            <select value={gameSlug} disabled={!!initial} onChange={(e) => { setGameSlug(e.target.value); setPicks([]); setCharacter(''); setOpenSlot(null); }}>
+              {buildable.length === 0 && <option value={gameSlug}>{initial?.game.name || 'Loading…'}</option>}
+              {buildable.map((g) => <option key={g.slug} value={g.slug}>{g.name}</option>)}
             </select>
           </label>
+          {hasChars && (
+            <label>
+              <span>{t!.character}</span>
+              <select value={character} onChange={(e) => setCharacter(e.target.value)} disabled={!!initial}>
+                <option value="">Any</option>
+                {chars.data?.data.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </select>
+            </label>
+          )}
         </div>
-        <label><span>Notes</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} /></label>
-        <div>
-          <span className="muted" style={{ fontSize: 13 }}>Items in order ({picked.length}/6). Click to add, click a chosen item to remove it.</span>
-          <div className="items-row" style={{ margin: '8px 0' }}>
-            {picked.length === 0 ? <small className="muted">No items chosen</small> : picked.map((n, i) => (
-              <button type="button" key={`${n}-${i}`} className="chip active" onClick={() => setPicked(picked.filter((_, j) => j !== i))}>{i + 1}. {n} <X className="i tiny" /></button>
+        <label><span>Notes</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000}
+          placeholder={t?.kind === 'Factory setup' ? 'Layout, ratios, which recipes you used…' : 'When to use it, what it is good against…'} /></label>
+        {t ? (
+          <div className="stack" style={{ gap: 10 }}>
+            <span className="muted" style={{ fontSize: 13 }}>{t.kind}. Pick items for each part; items come from the Item Explorer data.</span>
+            {t.slots.map((slot) => (
+              <SlotEditor key={`${gameSlug}-${slot.key}`} game={gameSlug} slot={slot} open={current === slot.key} onOpen={() => setOpenSlot(slot.key)}
+                picks={picks.filter((p) => p.slot === slot.key)}
+                onChange={(next) => setPicks([...picks.filter((p) => p.slot !== slot.key), ...next])} />
             ))}
           </div>
-          <input className="input" value={pickQ} onChange={(e) => setPickQ(e.target.value)} placeholder="Search items (showing Legendary)" aria-label="Search items to add" style={{ maxWidth: 320, marginBottom: 8 }} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {items.data?.data.map((it) => (
-              <button type="button" key={it.id} className="chip" disabled={picked.length >= 6 || picked.includes(it.name)} onClick={() => setPicked([...picked, it.name])}>
-                <Plus className="i tiny" /> {it.name}
-              </button>
-            ))}
-          </div>
-        </div>
+        ) : games.isLoading ? <Skeleton rows={2} /> : <Note>This game does not support builds yet.</Note>}
         {save.error && <ErrorState error={save.error} />}
         <div className="page-actions">
-          <button className="btn-primary" disabled={save.isPending || !title.trim()}>{save.isPending ? 'Saving…' : initial ? 'Save new version' : 'Create build'}</button>
+          <button className="btn-primary" disabled={save.isPending || !title.trim() || !t}>{save.isPending ? 'Saving…' : initial ? 'Save new version' : `Create ${noun}`}</button>
           <button type="button" className="btn-ghost" onClick={onDone}>Cancel</button>
         </div>
       </form>
@@ -101,6 +189,13 @@ function BuildLab() {
     onSuccess: refresh,
   });
 
+  const newGame = params.get('new');
+  const [handledNew, setHandledNew] = useState<string | null>(null);
+  if (newGame && signedIn && handledNew !== newGame) {
+    setHandledNew(newGame);
+    setEditing('new');
+  }
+
   const editId = params.get('edit');
   const [handledEdit, setHandledEdit] = useState<string | null>(null);
   if (editId && mine.data && handledEdit !== editId) {
@@ -117,11 +212,11 @@ function BuildLab() {
 
   return (
     <>
-      <PageHeader title="Build Lab" sub="Your builds. They are private until you publish them. Every save keeps an immutable version.">
+      <PageHeader title="Build Lab" sub="Builds, loadouts and setups for every game. They are private until you publish them to the Game Hub. Every save keeps a version.">
         <button className="btn-primary" onClick={() => setEditing('new')}><Plus className="i sm" /> New build</button>
       </PageHeader>
-      {list.some((b) => b.is_stale) && <Note tone="warn">Some builds were saved on an older patch. Open them to re-check items.</Note>}
-      {editing && <div style={{ marginBottom: 18 }}><BuildForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} /></div>}
+      {list.some((b) => b.is_stale) && <Note tone="warn">Some builds were saved on an older patch. Open them to re-check their items.</Note>}
+      {editing && <div style={{ marginBottom: 18 }}><BuildForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing} initialGame={newGame || undefined} onDone={() => setEditing(null)} /></div>}
       {act.error && <ErrorState error={act.error} />}
 
       {cmp.length === 2 && (
@@ -130,7 +225,8 @@ function BuildLab() {
             {cmp.map((b) => (
               <div key={b.id}>
                 <b>{b.title}</b>
-                <ol style={{ margin: '8px 0 0 18px' }}>{b.items.map((it) => <li key={it.position}>{it.name}</li>)}</ol>
+                <small className="muted" style={{ display: 'block', margin: '2px 0 8px' }}>{b.game.name}</small>
+                <BuildItems b={b} />
               </div>
             ))}
           </div>
