@@ -8,9 +8,11 @@ import { useAuth } from '@/lib/auth';
 import { Logo } from './ui';
 import NotificationBell from './NotificationBell';
 import ChatSidebar, { useSidebarCollapsed } from './chat/ChatSidebar';
+import { useBuildHistory } from './useBuildHistory';
 
 // Every page except Ask AI uses this shell. It has the same sidebar as Ask AI (without chat
-// history), and the sidebar's hidden state is shared with Ask AI on this device.
+// history; Explore Builds shows My Builds there instead), and the sidebar's hidden state is
+// shared with Ask AI on this device.
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || '/';
   const router = useRouter();
@@ -18,6 +20,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const [collapsed, toggleCollapse] = useSidebarCollapsed();
   const searchRef = useRef<HTMLInputElement>(null);
+  const builds = useBuildHistory();
 
   const [lastPath, setLastPath] = useState(path);
   if (path !== lastPath) {
@@ -38,7 +41,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={`cx cx-shell ${collapsed ? 'side-collapsed' : ''}`}>
-      <ChatSidebar collapsed={collapsed} onCollapse={toggleCollapse} drawerOpen={drawer} onCloseDrawer={() => setDrawer(false)} />
+      <ChatSidebar history={builds.history} onNew={builds.onNew} newLabel="New build" collapsed={collapsed} onCollapse={toggleCollapse} drawerOpen={drawer} onCloseDrawer={() => setDrawer(false)} />
       <div className="cx-main">
         <header className="cx-head">
           <button className="cx-icon mob" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Menu aria-hidden="true" /></button>

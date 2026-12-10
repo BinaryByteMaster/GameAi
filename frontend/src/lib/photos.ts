@@ -3,6 +3,7 @@
 // small on slow connections. Formats the browser can't draw are sent as is.
 const MAX_EDGE = 1600;
 export const MAX_PHOTOS = 6;
+export const MAX_POST_PHOTOS = 4;
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 

@@ -30,8 +30,9 @@ type Store interface {
 	URL(path string) string
 }
 
-// SafePath matches the object paths this API makes: builds/<uuid>/<uuid>.jpg.
-var SafePath = regexp.MustCompile(`^builds/[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$`)
+// SafePath matches the object paths this API makes: builds/<uuid>/<uuid>.jpg
+// for build photos and posts/<uuid>/<uuid>.jpg for community post photos.
+var SafePath = regexp.MustCompile(`^(builds|posts)/[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$`)
 
 // ---------- Supabase Storage ----------
 

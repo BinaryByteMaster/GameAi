@@ -5,9 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3, BookOpen, Bookmark, Boxes, ChevronDown, Compass, FlaskConical, Gamepad2, Home, Layers,
-  LogOut, MessageSquare, PanelLeft, Pencil, Plus, Search, Settings, Trash2, User, Wand2, X,
+  LogOut, MessageSquare, PanelLeft, Pencil, Plus, Search, Settings, Share2, Trash2, User, Wand2, X, type LucideIcon,
 } from 'lucide-react';
-import type { ChatSession } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Logo } from '@/components/ui';
 
@@ -39,9 +38,21 @@ function groupOf(iso: string) {
   return 'Older';
 }
 
-// Chat history is only shown on the Ask AI page; other pages pass no history.
+/** One row of a history list: a chat (Ask AI) or a build (Explore Builds). */
+export type HistoryEntry = { id: string; title: string; updated_at: string; hint?: string };
+
+// History is shown on Ask AI (chats) and Explore Builds (My Builds); other pages pass none.
 export type HistoryProps = {
-  sessions: ChatSession[] | undefined;
+  /** Heading of the section, e.g. "History" or "My Builds". */
+  label?: string;
+  /** What one entry is called, e.g. "chat" or "build" (used in labels and messages). */
+  noun?: string;
+  Icon?: LucideIcon;
+  /** The delete dialog's explanation for one entry. */
+  deleteText?: (title: string) => string;
+  /** Adds a share button to each entry when set. */
+  onShare?: (id: string) => void;
+  sessions: HistoryEntry[] | undefined;
   loading: boolean;
   total: number;
   active: string | null;
@@ -55,6 +66,8 @@ export type HistoryProps = {
 type Props = {
   history?: HistoryProps;
   onNew?: () => void;
+  /** Text of the button that calls onNew (default "New chat"). */
+  newLabel?: string;
   collapsed: boolean;
   onCollapse: () => void;
   drawerOpen: boolean;
@@ -87,7 +100,9 @@ export default function ChatSidebar(p: Props) {
   const [searching, setSearching] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [confirm, setConfirm] = useState<ChatSession | null>(null);
+  const [confirm, setConfirm] = useState<HistoryEntry | null>(null);
+  const noun = h?.noun || 'chat';
+  const HIcon = h?.Icon || MessageSquare;
   const [menu, setMenu] = useState(false);
   const userRef = useRef<HTMLDivElement>(null);
   const name = me?.profile.display_name || 'Guest';
@@ -101,7 +116,7 @@ export default function ChatSidebar(p: Props) {
 
   const groups = useMemo(() => {
     const list = (h?.sessions || []).filter((s) => !query || s.title.toLowerCase().includes(query.toLowerCase()));
-    const g: [string, ChatSession[]][] = [];
+    const g: [string, HistoryEntry[]][] = [];
     for (const s of list) {
       const k = groupOf(s.updated_at);
       const last = g[g.length - 1];
@@ -124,7 +139,7 @@ export default function ChatSidebar(p: Props) {
           <button className="cx-icon desk" onClick={p.onCollapse} aria-label="Collapse sidebar" title="Collapse sidebar"><PanelLeft aria-hidden="true" /></button>
           <button className="cx-icon mob" onClick={p.onCloseDrawer} aria-label="Close menu"><X aria-hidden="true" /></button>
         </div>
-        {p.onNew && <button className="cx-new" onClick={p.onNew}><Plus aria-hidden="true" /> New chat</button>}
+        {p.onNew && <button className="cx-new" onClick={p.onNew}><Plus aria-hidden="true" /> {p.newLabel || 'New chat'}</button>}
 
         <div className="cx-scroll">
           <nav aria-label="Workspace" className="cx-nav">
@@ -136,31 +151,32 @@ export default function ChatSidebar(p: Props) {
           {signedIn && h && (
             <section className="cx-hist" aria-labelledby="cx-hist-label">
               <div className="cx-hist-head">
-                <h4 id="cx-hist-label">History</h4>
+                <h4 id="cx-hist-label">{h.label || 'History'}</h4>
                 <span className="cx-grow" />
-                {histOpen && <button className="cx-icon sm" aria-label="Search chats" aria-pressed={searching} onClick={() => { setSearching((v) => !v); setQuery(''); }}><Search aria-hidden="true" /></button>}
+                {histOpen && <button className="cx-icon sm" aria-label={`Search ${noun}s`} aria-pressed={searching} onClick={() => { setSearching((v) => !v); setQuery(''); }}><Search aria-hidden="true" /></button>}
                 <button className="cx-icon sm" aria-expanded={histOpen} aria-label={histOpen ? 'Hide history' : 'Show history'} title={histOpen ? 'Hide history' : 'Show history'} onClick={() => setHistOpen((v) => !v)}>
                   <ChevronDown aria-hidden="true" className={histOpen ? 'cx-chev' : 'cx-chev rot'} />
                 </button>
               </div>
               {histOpen && (
                 <>
-                  {searching && <input className="cx-hist-search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search chats" aria-label="Search chats" />}
+                  {searching && <input className="cx-hist-search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${noun}s`} aria-label={`Search ${noun}s`} />}
                   <div className="cx-hist-list">
-                    {h.loading ? <p className="cx-muted">Loading chats…</p>
-                      : groups.length === 0 ? <p className="cx-muted">{query ? 'No chats match.' : 'No chats yet. Start one above.'}</p>
+                    {h.loading ? <p className="cx-muted">Loading {noun}s…</p>
+                      : groups.length === 0 ? <p className="cx-muted">{query ? `No ${noun}s match.` : `No ${noun}s yet. Start one above.`}</p>
                       : groups.map(([label, items]) => (
                         <div key={label} className="cx-hist-group">
                           <h4>{label}</h4>
                           {items.map((s) => editing === s.id ? (
-                            <input key={s.id} className="cx-hist-edit" autoFocus value={draft} maxLength={80} aria-label="Chat title"
+                            <input key={s.id} className="cx-hist-edit" autoFocus value={draft} maxLength={80} aria-label={`${noun[0].toUpperCase()}${noun.slice(1)} title`}
                               onChange={(e) => setDraft(e.target.value)} onBlur={() => saveRename(s.id)}
                               onKeyDown={(e) => { if (e.key === 'Enter') saveRename(s.id); if (e.key === 'Escape') setEditing(null); }} />
                           ) : (
                             <div key={s.id} className={`cx-hist-item ${h.active === s.id ? 'on' : ''}`}>
-                              <button className="t" onClick={() => h.onOpen(s.id)} aria-current={h.active === s.id ? 'true' : undefined} title={s.title}>
-                                <MessageSquare aria-hidden="true" /><span>{s.title}</span>
+                              <button className="t" onClick={() => h.onOpen(s.id)} aria-current={h.active === s.id ? 'true' : undefined} title={s.hint ? `${s.title} · ${s.hint}` : s.title}>
+                                <HIcon aria-hidden="true" /><span>{s.title}</span>
                               </button>
+                              {h.onShare && <button className="a" aria-label={`Share ${s.title} as a post`} title="Share as a Game Hub post" onClick={() => h.onShare!(s.id)}><Share2 aria-hidden="true" /></button>}
                               <button className="a" aria-label={`Rename ${s.title}`} onClick={() => { setEditing(s.id); setDraft(s.title); }}><Pencil aria-hidden="true" /></button>
                               <button className="a" aria-label={`Delete ${s.title}`} onClick={() => setConfirm(s)}><Trash2 aria-hidden="true" /></button>
                             </div>
@@ -205,8 +221,8 @@ export default function ChatSidebar(p: Props) {
       {confirm && (
         <div className="cx-modal-wrap" role="presentation" onMouseDown={() => setConfirm(null)}>
           <div className="cx-modal" role="alertdialog" aria-modal="true" aria-labelledby="del-t" aria-describedby="del-d" onMouseDown={(e) => e.stopPropagation()}>
-            <h3 id="del-t">Delete this chat?</h3>
-            <p id="del-d">&ldquo;{confirm.title}&rdquo; and all its messages will be deleted. This can&rsquo;t be undone.</p>
+            <h3 id="del-t">Delete this {noun}?</h3>
+            <p id="del-d">{h?.deleteText ? h.deleteText(confirm.title) : `“${confirm.title}” and all its messages will be deleted. This can’t be undone.`}</p>
             <div className="cx-modal-acts">
               <button className="cx-btn" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
               <button className="cx-btn danger" onClick={async () => { const id = confirm.id; setConfirm(null); await h?.onDelete(id); }}>Delete</button>

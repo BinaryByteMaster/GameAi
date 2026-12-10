@@ -122,7 +122,9 @@ const { data, isLoading, error } = useGames();
 | Game data | `GET /games`, `/games/:id/items`, `/games/:id/characters`, `/games/:id/patches`, `/guides` | no |
 | Builds (read) | `GET /builds`, `GET /builds/:id` | no (private builds only for the owner) |
 | Builds (write) | `POST /builds`, `PATCH/DELETE /builds/:id`, `/publish`, `/duplicate`, `/save` | yes |
-| Me | `GET/PATCH/DELETE /me`, `/me/builds`, `/me/saved-builds`, `/me/notifications` | yes |
+| Posts (read) | `GET /posts`, `GET /posts/:id`, `GET /posts/:id/comments` (Game Hub feed) | no |
+| Posts (write) | `POST /posts`, `PATCH/DELETE /posts/:id` (author only), `/photos`, `PUT/DELETE /posts/:id/like`, `POST/DELETE /posts/:id/comments` | yes |
+| Me | `GET/PATCH/DELETE /me`, `/me/builds`, `/me/saved-builds`, `/me/posts`, `/me/notifications` | yes |
 | Chat | `POST /chat` (streams), `GET /chat/sessions`, `GET /chat/sessions/:id/messages`, rename, delete | yes |
 | Not built yet | `/optimizations`, `/simulations`, `/jobs/…` answer `501 not_implemented` | yes |
 
@@ -145,7 +147,7 @@ const { data, isLoading, error } = useGames();
 
 - Schema: `backend/migrations/*.sql`, applied in file-name order by `store.Migrate()` when the API starts (`AUTO_MIGRATE=true`). Applied files are recorded in the `schema_migrations` table, so each runs once. **Never edit an applied file; add a new numbered file.**
 - `0003_sample_seed.sql` is labeled sample data. It is skipped when `SEED_SAMPLE_DATA=false` (production).
-- Main tables: `profiles`, `games`, `game_versions` (patches), `game_items` + `item_versions`, `characters` + `character_versions`, `guides`, `builds` + `build_versions` + `build_items`, `saved_builds`, `chat_sessions` + `chat_messages`, `notifications`. Some tables (`jobs`, `optimization_results`, `simulation_results`, `reviews`) exist for later phases and are not used yet.
+- Main tables: `profiles`, `games`, `game_versions` (patches), `game_items` + `item_versions`, `characters` + `character_versions`, `guides`, `builds` + `build_versions` + `build_items`, `saved_builds`, `posts` + `post_photos` + `post_likes` + `post_comments` (Game Hub community posts), `chat_sessions` + `chat_messages`, `notifications`. Some tables (`jobs`, `optimization_results`, `simulation_results`, `reviews`) exist for later phases and are not used yet.
 - Row Level Security is on for every table (`0002_rls.sql`), because Supabase can expose tables to the internet. The Go API connects with the database owner's connection string, so it is not limited by RLS; instead **every query that touches private data filters by the owner id from the token** (for example `WHERE id = $1 AND owner_id = $2`).
 - All SQL uses `$1, $2…` parameters (no string building), so user text can't change a query.
 

@@ -597,12 +597,18 @@ func (s *Server) deleteMe(c *gin.Context) {
 		httpx.Internal(c, s.Log, err)
 		return
 	}
+	postPhotos, err := s.Store.PostPhotoPaths(c, u.ID)
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
 	_, authDeleted, err := s.Store.DeleteAccount(c, u.ID)
 	if err != nil {
 		httpx.Internal(c, s.Log, err)
 		return
 	}
 	s.removeUnusedPhotos(c, photos)
+	s.deleteMedia(c, postPhotos)
 	if !authDeleted && s.Cfg.SupabaseSecretKey != "" && s.Cfg.SupabaseURL != "" {
 		if err := s.deleteAuthUser(c, u.ID); err != nil {
 			s.Log.Error("delete auth user", "id", c.GetString(httpx.RequestIDKey), "err", err)

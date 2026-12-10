@@ -38,6 +38,7 @@ func (s *Server) Router() *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery(), httpx.RequestID(s.Log), httpx.SecurityHeaders(), httpx.CORS(s.Cfg.CORSOrigins), httpx.BodyLimit(s.Cfg.BodyLimit, map[string]int64{
 		"/api/v1/builds/:id/photos": media.MaxUploadBytes + 64<<10, // the photo plus multipart overhead
+		"/api/v1/posts/:id/photos":  media.MaxUploadBytes + 64<<10,
 	}))
 	r.NoRoute(func(c *gin.Context) { httpx.NotFound(c) })
 
@@ -62,6 +63,9 @@ func (s *Server) Router() *gin.Engine {
 	v1.GET("/analytics", s.analytics)
 	v1.GET("/builds", s.listBuilds)
 	v1.GET("/builds/:id", s.getBuild)
+	v1.GET("/posts", s.listPosts)
+	v1.GET("/posts/:id", s.getPost)
+	v1.GET("/posts/:id/comments", s.listComments)
 	if local, ok := s.Media.(media.Local); ok {
 		v1.GET("/media/*path", s.serveLocalMedia(local))
 	}
@@ -82,6 +86,16 @@ func (s *Server) Router() *gin.Engine {
 	me.POST("/builds/:id/duplicate", s.duplicateBuild)
 	me.POST("/builds/:id/photos", s.uploadPhoto)
 	me.DELETE("/builds/:id/photos/:photo", s.deletePhoto)
+	me.GET("/me/posts", s.myPosts)
+	me.POST("/posts", s.createPost)
+	me.PATCH("/posts/:id", s.updatePost)
+	me.DELETE("/posts/:id", s.deletePost)
+	me.POST("/posts/:id/photos", s.uploadPostPhoto)
+	me.DELETE("/posts/:id/photos/:photo", s.deletePostPhoto)
+	me.PUT("/posts/:id/like", s.likePost)
+	me.DELETE("/posts/:id/like", s.unlikePost)
+	me.POST("/posts/:id/comments", s.addComment)
+	me.DELETE("/posts/:id/comments/:comment", s.deleteComment)
 	me.POST("/chat", s.chat)
 	me.GET("/chat/sessions", s.listSessions)
 	me.GET("/chat/sessions/:id/messages", s.listMessages)

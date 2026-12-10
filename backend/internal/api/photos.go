@@ -13,6 +13,33 @@ import (
 	"github.com/binarybytemaster/gameai/backend/internal/store"
 )
 
+// readPhoto reads the image in the multipart field "photo" and re-encodes it
+// (media.Prepare). On failure it has already answered the request.
+func readPhoto(c *gin.Context) (media.Photo, bool) {
+	tooLarge := func() { httpx.Fail(c, http.StatusRequestEntityTooLarge, "too_large", "Photos can be at most 8 MB.") }
+	f, _, err := c.Request.FormFile("photo")
+	if err != nil {
+		if strings.Contains(err.Error(), "too large") {
+			tooLarge()
+			return media.Photo{}, false
+		}
+		httpx.Fail(c, http.StatusBadRequest, "invalid_request", "Send the image in a form field named photo.")
+		return media.Photo{}, false
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(io.LimitReader(f, media.MaxUploadBytes+1))
+	if err != nil || len(raw) > media.MaxUploadBytes {
+		tooLarge()
+		return media.Photo{}, false
+	}
+	photo, err := media.Prepare(raw)
+	if err != nil {
+		httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", err.Error())
+		return media.Photo{}, false
+	}
+	return photo, true
+}
+
 // uploadPhoto adds one photo (multipart field "photo") to the user's build.
 func (s *Server) uploadPhoto(c *gin.Context) {
 	id, ok := parseID(c)
@@ -29,28 +56,8 @@ func (s *Server) uploadPhoto(c *gin.Context) {
 		s.storeErr(c, err)
 		return
 	}
-	f, _, err := c.Request.FormFile("photo")
-	if err != nil {
-		if strings.Contains(err.Error(), "too large") {
-			httpx.Fail(c, http.StatusRequestEntityTooLarge, "too_large", "Photos can be at most 8 MB.")
-			return
-		}
-		httpx.Fail(c, http.StatusBadRequest, "invalid_request", "Send the image in a form field named photo.")
-		return
-	}
-	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, media.MaxUploadBytes+1))
-	if err != nil {
-		httpx.Fail(c, http.StatusRequestEntityTooLarge, "too_large", "Photos can be at most 8 MB.")
-		return
-	}
-	if len(raw) > media.MaxUploadBytes {
-		httpx.Fail(c, http.StatusRequestEntityTooLarge, "too_large", "Photos can be at most 8 MB.")
-		return
-	}
-	photo, err := media.Prepare(raw)
-	if err != nil {
-		httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", err.Error())
+	photo, ok := readPhoto(c)
+	if !ok {
 		return
 	}
 	path := store.NewPhotoPath(id)

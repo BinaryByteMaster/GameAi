@@ -52,6 +52,7 @@
 .cx-hist-item .t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cx-hist-item .a { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--c-muted); opacity: 0; }
 .cx-hist-item:hover .a, .cx-hist-item:focus-within .a, .cx-hist-item.on .a { opacity: 1; }
+@media (hover: none) { .cx-hist-item .a { opacity: 1; } }
 .cx-hist-item .a:hover { color: var(--c-text); background: var(--c-surface2); }
 .cx-hist-item .a svg { width: 14px; height: 14px; }
 .cx-viewall { margin: 4px 12px 2px; font-size: 13px; color: var(--c-accent2); text-align: left; }
