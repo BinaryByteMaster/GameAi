@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, Globe, Lock } from 'lucide-react';
+import { AlertTriangle, Globe, Lock, PlayCircle } from 'lucide-react';
 import type { Build } from '@/lib/api';
 import BuildItems from './BuildItems';
+import { PROVIDER_NAMES } from './BuildVideo';
 
 export default function BuildCard({ b, children }: { b: Build; children?: React.ReactNode }) {
   return (
@@ -11,6 +12,7 @@ export default function BuildCard({ b, children }: { b: Build; children?: React.
       <h3>
         <Link href={`/builds/${b.id}`}>{b.title}</Link>
         {b.visibility === 'public' ? <Globe className="i tiny" aria-label="Public" /> : <Lock className="i tiny" aria-label="Private" />}
+        {b.video && <span className="vid-badge" title={`Has a how-to video on ${PROVIDER_NAMES[b.video.provider]}`}><PlayCircle className="i tiny" /> Video</span>}
         {b.is_stale && <span className="stale" title="This build was saved on an older patch"><AlertTriangle className="i tiny" /> Older patch</span>}
       </h3>
       <div className="meta">

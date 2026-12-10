@@ -228,3 +228,16 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 .item-tile { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(8, 20, 48, .7); }
 .item-tile b { font-size: 14px; font-weight: 600; }
 .item-tile small { color: var(--gold); font-size: 12.5px; }
+
+/* Build how-to video */
+.bvideo { display: grid; gap: 8px; }
+.bvideo-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line2); background: #000; }
+.bvideo-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.bvideo-poster { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(0, 123, 255, .25), rgba(3, 11, 24, .95)); color: var(--text); }
+.bvideo-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .75; }
+.bvideo-play { position: relative; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--primary, #007BFF); box-shadow: var(--glow-strong); }
+.bvideo-play svg { width: 30px; height: 30px; margin-left: 4px; color: #fff; }
+.bvideo-poster small { position: absolute; bottom: 10px; left: 12px; font-size: 12px; color: #dbe8ff; text-shadow: 0 1px 2px #000; }
+.bvideo-poster:hover .bvideo-play, .bvideo-poster:focus-visible .bvideo-play { transform: scale(1.06); }
+.bvideo-link { font-size: 13px; display: inline-flex; gap: 4px; align-items: center; justify-self: start; }
+.vid-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--cyan); }

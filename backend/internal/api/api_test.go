@@ -712,3 +712,55 @@ func TestBuildsForEveryGame(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildVideo(t *testing.T) {
+	e := setup(t)
+	alice, bob := e.token("Alice"), e.token("Bob")
+
+	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "league-of-legends", "title": "Bad video", "video_url": "https://evil.example.com/x.mp4"})
+	expect(t, code, 422, body)
+
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "minecraft", "title": "Starter base", "video_url": "youtu.be/dQw4w9WgXcQ?t=75"})
+	expect(t, code, 201, body)
+	id := body["id"].(string)
+	v := body["video"].(map[string]any)
+	if v["provider"] != "youtube" || v["id"] != "dQw4w9WgXcQ" || v["start"] != 75.0 || v["url"] != "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=75s" {
+		t.Fatalf("unexpected video: %v", v)
+	}
+
+	// Editing other fields keeps the video; a new link replaces it; "" removes it. None of this makes a new version.
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"title": "Starter base v2"})
+	expect(t, code, 200, body)
+	if body["video"] == nil {
+		t.Fatalf("video lost on edit: %v", body)
+	}
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"video_url": "https://clips.twitch.tv/SomeClipSlug"})
+	expect(t, code, 200, body)
+	if body["video"].(map[string]any)["provider"] != "twitch_clip" || body["version"].(float64) != 1 {
+		t.Fatalf("video not replaced: %v", body)
+	}
+	code, body = e.do("PATCH", "/builds/"+id, bob, map[string]any{"video_url": "https://vimeo.com/76979871"})
+	if code != 404 && code != 403 {
+		t.Fatalf("someone else changed the video: %d %v", code, body)
+	}
+
+	// Published: others see the video, and a copy keeps it.
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": true})
+	expect(t, code, 200, body)
+	code, body = e.do("GET", "/builds?game=minecraft", "", nil)
+	expect(t, code, 200, body)
+	if body["data"].([]any)[0].(map[string]any)["video"] == nil {
+		t.Fatalf("public feed misses the video: %v", body)
+	}
+	code, body = e.do("POST", "/builds/"+id+"/duplicate", bob, nil)
+	expect(t, code, 201, body)
+	if body["video"] == nil {
+		t.Fatalf("copy lost the video: %v", body)
+	}
+
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"video_url": ""})
+	expect(t, code, 200, body)
+	if body["video"] != nil {
+		t.Fatalf("video not removed: %v", body)
+	}
+}

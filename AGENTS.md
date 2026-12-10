@@ -84,3 +84,4 @@ Working end-to-end feature, tests passing, no fake data presented as real, autho
 - Open decisions for Kat: Supabase project keys, AI provider (P4).
 - Next: P0 CI green, then P3 LoL Data Dragon collector.
 - 2026-12-10: Build Lab supports every catalog game: per-game build templates (backend/internal/store/buildtemplates.go) with slots and optional quantities; migration 0009 adds build_items.slot/quantity.
+- 2026-12-10: builds can link one how-to video (YouTube/Twitch/Vimeo links only, no uploads): migration 0010 builds.video_url, store/video.go validates; click-to-play embed, CSP frame-src.

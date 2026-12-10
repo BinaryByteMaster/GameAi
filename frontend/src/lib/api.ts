@@ -87,6 +87,15 @@ export type BuildTemplate = {
   default_slot: string;
 };
 
+// A how-to video linked to a build. The site only embeds the host's player.
+export type BuildVideo = {
+  provider: 'youtube' | 'twitch_video' | 'twitch_clip' | 'vimeo';
+  id: string;
+  hash?: string;
+  start?: number;
+  url: string;
+};
+
 export type BuildItem = { position: number; item_id: string | null; name: string; slot: string; quantity: number | null };
 
 export type Item = Provenance & {
@@ -154,6 +163,7 @@ export type Build = {
   is_stale: boolean;
   items: BuildItem[];
   assumptions: Record<string, unknown>;
+  video: BuildVideo | null;
   owner: { id: string; display_name: string };
   is_owner: boolean;
   is_saved: boolean;
@@ -202,6 +212,7 @@ export type BuildInput = {
   character?: string | null;
   title?: string;
   description?: string | null;
+  video_url?: string;
   items?: (string | { name: string; slot: string; quantity?: number | null })[];
   assumptions?: Record<string, unknown>;
 };

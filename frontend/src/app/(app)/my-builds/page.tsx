@@ -102,6 +102,7 @@ function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialG
   const chars = useCharacters(hasChars ? gameSlug : '');
   const [title, setTitle] = useState(initial?.title || '');
   const [description, setDescription] = useState(initial?.description || '');
+  const [videoUrl, setVideoUrl] = useState(initial?.video?.url || '');
   const [character, setCharacter] = useState(initial?.character || '');
   const [picks, setPicks] = useState<Pick[]>(initial?.items.map((i) => ({ name: i.name, slot: i.slot, quantity: i.quantity })) || []);
   const [openSlot, setOpenSlot] = useState<string | null>(null);
@@ -123,7 +124,7 @@ function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialG
         className="form pad"
         onSubmit={(e) => {
           e.preventDefault();
-          const body: BuildInput = { title, description: description || null, items: picks.map((p) => ({ name: p.name, slot: p.slot, quantity: p.quantity })) };
+          const body: BuildInput = { title, description: description || null, video_url: videoUrl.trim(), items: picks.map((p) => ({ name: p.name, slot: p.slot, quantity: p.quantity })) };
           if (!initial) body.character = hasChars ? character || null : null;
           save.mutate(body);
         }}
@@ -149,6 +150,14 @@ function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialG
         </div>
         <label><span>Notes</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000}
           placeholder={t?.kind === 'Factory setup' ? 'Layout, ratios, which recipes you used…' : 'When to use it, what it is good against…'} /></label>
+        <label>
+          <span>How-to video (optional)</span>
+          <input className="input" type="url" inputMode="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} maxLength={300}
+            placeholder="Paste a YouTube, Twitch or Vimeo link" aria-describedby="video-help" />
+          <small id="video-help" className="muted" style={{ display: 'block', marginTop: 6, fontSize: 12.5 }}>
+            Show players how to do it. Upload your video to YouTube (unlisted works), Twitch or Vimeo and paste the link. Add ?t=90 to start at 1:30.
+          </small>
+        </label>
         {t ? (
           <div className="stack" style={{ gap: 10 }}>
             <span className="muted" style={{ fontSize: 13 }}>{t.kind}. Pick items for each part; items come from the Item Explorer data.</span>
