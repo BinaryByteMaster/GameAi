@@ -5,8 +5,9 @@ import { Suspense, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Copy, Search } from 'lucide-react';
 import BuildCard from '@/components/BuildCard';
+import BuildForm from '@/components/BuildForm';
 import SaveButton from '@/components/SaveButton';
-import { Empty, ErrorState, Note, PageHeader, Pager, Skeleton } from '@/components/ui';
+import { Empty, ErrorState, Note, PageHeader, Pager, SignInPrompt, Skeleton } from '@/components/ui';
 import { api, type Build } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useGames, usePublicBuilds } from '@/lib/queries';
@@ -14,7 +15,9 @@ import { useGames, usePublicBuilds } from '@/lib/queries';
 function Explore() {
   const router = useRouter();
   const params = useSearchParams();
-  const { signedIn } = useAuth();
+  const { signedIn, ready } = useAuth();
+  // "New build" in the My Builds sidebar opens the build form here (?new=1).
+  const creating = params.get('new') !== null;
   const [game, setGame] = useState(params.get('game') || '');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -28,6 +31,13 @@ function Explore() {
   return (
     <>
       <PageHeader title="Explore Builds" sub="Builds other players have published. Copy one into Build Lab to change it." />
+      {creating && ready && (
+        <div style={{ marginBottom: 18 }}>
+          {signedIn
+            ? <BuildForm onDone={() => router.replace('/builds')} onSaved={(id) => router.push(`/builds/${id}`)} />
+            : <SignInPrompt what="create builds" />}
+        </div>
+      )}
       <Note>Ratings and reviews arrive with moderation in phase P6.</Note>
       <div className="toolbar2">
         <label className="field" style={{ flex: 1, maxWidth: 360 }}>

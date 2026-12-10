@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { api, type Build, type Character, type Game, type Guide, type Item, type ItemCategory, type List, type Patch } from './api';
+import { api, type Build, type Character, type Game, type Guide, type Item, type ItemCategory, type List, type Patch, type Post, type PostComment } from './api';
 
 const qs = (o: Record<string, string | number | string[] | undefined>) => {
   const p = new URLSearchParams();
@@ -54,3 +54,14 @@ export const useSavedBuilds = (enabled: boolean, page = 1) =>
   useQuery({ queryKey: ['saved-builds', page], queryFn: () => api<List<Build>>(`/me/saved-builds?per_page=12&page=${page}`), enabled });
 
 export const useBuild = (id: string) => useQuery({ queryKey: ['build', id], queryFn: () => api<Build>(`/builds/${id}`), enabled: !!id });
+
+export type PostFilter = { game?: string; kind?: string; q?: string; page?: number };
+
+export const usePosts = (f: PostFilter) =>
+  useQuery({ queryKey: ['posts', f], queryFn: () => api<List<Post>>(`/posts${qs({ game: f.game, kind: f.kind, q: f.q, page: f.page, per_page: 10 })}`) });
+
+export const useMyPosts = (enabled: boolean, f: PostFilter = {}) =>
+  useQuery({ queryKey: ['posts', 'mine', f], queryFn: () => api<List<Post>>(`/me/posts${qs({ kind: f.kind, q: f.q, page: f.page, per_page: 10 })}`), enabled });
+
+export const usePostComments = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: ['post-comments', id], queryFn: () => api<{ data: PostComment[] }>(`/posts/${id}/comments`), enabled });

@@ -201,6 +201,46 @@ export type AppNotification = {
   read_at: string | null;
 };
 
+// A community post on the Game Hub (backend store/posts.go).
+export type PostKind = 'build' | 'tip' | 'strategy' | 'question' | 'discussion';
+export const POST_KINDS: { key: PostKind; label: string }[] = [
+  { key: 'build', label: 'Build' },
+  { key: 'tip', label: 'Tip' },
+  { key: 'strategy', label: 'Strategy' },
+  { key: 'question', label: 'Question' },
+  { key: 'discussion', label: 'Discussion' },
+];
+
+export type Post = {
+  id: string;
+  kind: PostKind;
+  title: string;
+  body: string;
+  game: { id: string; slug: string; name: string } | null;
+  build: { id: string; title: string; character: string | null; game: { id: string; slug: string; name: string }; items: number } | null;
+  photos: BuildPhoto[];
+  author: { id: string; display_name: string };
+  is_owner: boolean;
+  likes: number;
+  liked: boolean;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  edited_at: string | null;
+};
+
+/** Fields of a new post, or the ones to change. game "" = no particular game; build "" = none. */
+export type PostInput = { kind?: PostKind; title?: string; body?: string; game?: string; build?: string };
+
+export type PostComment = {
+  id: string;
+  body: string;
+  author: { id: string; display_name: string };
+  is_owner: boolean;
+  can_delete: boolean;
+  created_at: string;
+};
+
 export type ChatSession = { id: string; title: string; game: string | null; patch: string | null; updated_at: string };
 export type Citation = { title: string; url?: string; provider: string; patch?: string };
 export type ChatMessage = {

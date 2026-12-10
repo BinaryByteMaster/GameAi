@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, Copy, Link2, Pencil } from 'lucide-react';
+import { AlertTriangle, Copy, Link2, Pencil, Share2 } from 'lucide-react';
 import BuildItems, { useTemplate } from '@/components/BuildItems';
 import BuildPhotos from '@/components/BuildPhotos';
 import BuildVideo from '@/components/BuildVideo';
@@ -39,6 +39,7 @@ export default function BuildPage() {
           </button>
         )}
         {b.is_owner && <Link className="btn-ghost" href={`/my-builds?edit=${b.id}`}><Pencil className="i sm" /> Edit</Link>}
+        {b.is_owner && <Link className="btn-ghost" href={`/games?share=1&build=${b.id}`}><Share2 className="i sm" /> Share as post</Link>}
         {signedIn && !b.is_owner && <SaveButton b={b} />}
         {signedIn && <button className="btn-primary" disabled={dup.isPending} onClick={() => dup.mutate()}><Copy className="i sm" /> Duplicate</button>}
       </PageHeader>
