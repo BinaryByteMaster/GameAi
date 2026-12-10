@@ -9,7 +9,7 @@ The Gaming Intelligence Platform: an AI game assistant, versioned game data, bui
 | Folder | What it is |
 |---|---|
 | `frontend/` | The website. Next.js 16 + React 19 + TypeScript. Talks only to the Go API (and to Supabase for sign-in). |
-| `backend/` | The API. Go 1.24 + Gin. Checks sign-in tokens, reads and writes Postgres, streams AI chat answers. |
+| `backend/` | The API. Go + Gin. Checks sign-in tokens, reads and writes Postgres, streams AI chat answers. |
 | `backend/migrations/` | The database tables, as SQL files. The API applies them on start. |
 | `docs/` | How it all fits together. Start here. |
 
@@ -25,7 +25,7 @@ The Gaming Intelligence Platform: an AI game assistant, versioned game data, bui
 
 ## Run it on your computer
 
-You need **Go 1.24+**, **Node 22+** and either **Docker** or your own Postgres 16.
+You need **Go** (any version from 1.21 on; it downloads the exact version `backend/go.mod` asks for), **Node 22+** and either **Docker** or your own Postgres 16.
 
 ```bash
 cp .env.example .env          # then open .env and read the comments
