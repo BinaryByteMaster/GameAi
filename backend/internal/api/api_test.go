@@ -776,12 +776,18 @@ func TestBuildVideo(t *testing.T) {
 
 func (e *env) upload(buildID, tok string, data []byte) (int, map[string]any) {
 	e.t.Helper()
+	return e.uploadTo("/builds/"+buildID+"/photos", tok, data)
+}
+
+// uploadTo sends a photo as multipart field "photo" to an /api/v1 path.
+func (e *env) uploadTo(path, tok string, data []byte) (int, map[string]any) {
+	e.t.Helper()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 	fw, _ := w.CreateFormFile("photo", "shot.png")
 	_, _ = fw.Write(data)
 	_ = w.Close()
-	req, _ := http.NewRequest("POST", e.srv.URL+"/api/v1/builds/"+buildID+"/photos", &buf)
+	req, _ := http.NewRequest("POST", e.srv.URL+"/api/v1"+path, &buf)
 	req.Header.Set("Content-Type", w.FormDataContentType())
 	req.Header.Set("Authorization", "Bearer "+tok)
 	res, err := http.DefaultClient.Do(req)
