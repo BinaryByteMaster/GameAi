@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { api, type Build, type Character, type Game, type Guide, type Item, type List, type Patch } from './api';
+import { api, type Build, type Character, type Game, type Guide, type Item, type ItemCategory, type List, type Patch } from './api';
 
 const qs = (o: Record<string, string | number | undefined>) => {
   const p = new URLSearchParams();
@@ -15,10 +15,19 @@ export const useGames = (q = '', support = '') =>
 
 export const useGame = (id: string) => useQuery({ queryKey: ['game', id], queryFn: () => api<Game>(`/games/${id}`), enabled: !!id });
 
-export const useItems = (game: string, q = '', tag = '', page = 1, perPage = 24) =>
+export type ItemFilter = { q?: string; tag?: string; section?: string; category?: string; page?: number; perPage?: number };
+
+export const useItems = (game: string, f: ItemFilter = {}) =>
   useQuery({
-    queryKey: ['items', game, q, tag, page, perPage],
-    queryFn: () => api<List<Item>>(`/games/${game}/items${qs({ q, tag, page, per_page: perPage })}`),
+    queryKey: ['items', game, f],
+    queryFn: () => api<List<Item>>(`/games/${game}/items${qs({ q: f.q, tag: f.tag, section: f.section, category: f.category, page: f.page, per_page: f.perPage ?? 24 })}`),
+    enabled: !!game,
+  });
+
+export const useItemCategories = (game: string) =>
+  useQuery({
+    queryKey: ['item-categories', game],
+    queryFn: () => api<{ data: ItemCategory[] }>(`/games/${game}/item-categories`),
     enabled: !!game,
   });
 

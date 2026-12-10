@@ -84,22 +84,33 @@ type Item struct {
 	Stats      json.RawMessage `json:"stats"`
 	Effects    json.RawMessage `json:"effects"`
 	BuildsFrom []string        `json:"builds_from"`
+	Section    *string         `json:"section"`
+	Category   *string         `json:"category"`
 	Provenance
 }
 
-// ListItems returns items of the game's current version.
-func (s *Store) ListItems(ctx context.Context, gameID uuid.UUID, q, tag string, limit, offset int) ([]Item, int, error) {
+// ItemFilter narrows ListItems. Empty fields match everything.
+type ItemFilter struct {
+	Q, Tag, Section, Category string
+}
+
+// ListItems returns items of the game's current version, ordered by category
+// (in the game's category order) and then by name, so pages group cleanly.
+func (s *Store) ListItems(ctx context.Context, gameID uuid.UUID, f ItemFilter, limit, offset int) ([]Item, int, error) {
 	from := ` FROM item_versions iv
 	  JOIN game_items gi ON gi.id = iv.item_id
 	  JOIN game_versions gv ON gv.id = iv.game_version_id AND gv.is_current
-	  WHERE gi.game_id = $1 AND ($2 = '' OR iv.name ILIKE $3) AND ($4 = '' OR $4 = ANY(iv.tags))`
+	  LEFT JOIN item_categories ic ON ic.id = iv.category_id
+	  WHERE gi.game_id = $1 AND ($2 = '' OR iv.name ILIKE $3) AND ($4 = '' OR $4 = ANY(iv.tags))
+	    AND ($5 = '' OR ic.section = $5) AND ($6 = '' OR ic.name = $6)`
+	args := []any{gameID, f.Q, like(f.Q), f.Tag, f.Section, f.Category}
 	var total int
-	if err := s.DB.QueryRow(ctx, `SELECT count(*)`+from, gameID, q, like(q), tag).Scan(&total); err != nil {
+	if err := s.DB.QueryRow(ctx, `SELECT count(*)`+from, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	rows, err := s.DB.Query(ctx, `SELECT gi.id, gi.external_id, iv.name, iv.cost, iv.tags, iv.stats, iv.effects, iv.builds_from,
-	  iv.provider, iv.patch, iv.source_url, iv.collected_at, iv.verification_status::text`+from+`
-	  ORDER BY iv.name LIMIT $5 OFFSET $6`, gameID, q, like(q), tag, limit, offset)
+	  ic.section, ic.name, iv.provider, iv.patch, iv.source_url, iv.collected_at, iv.verification_status::text`+from+`
+	  ORDER BY ic.position NULLS LAST, iv.name LIMIT $7 OFFSET $8`, append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -108,12 +119,46 @@ func (s *Store) ListItems(ctx context.Context, gameID uuid.UUID, q, tag string, 
 	for rows.Next() {
 		var it Item
 		if err := rows.Scan(&it.ID, &it.ExternalID, &it.Name, &it.Cost, &it.Tags, &it.Stats, &it.Effects, &it.BuildsFrom,
-			&it.Provider, &it.Patch, &it.SourceURL, &it.CollectedAt, &it.VerificationStatus); err != nil {
+			&it.Section, &it.Category, &it.Provider, &it.Patch, &it.SourceURL, &it.CollectedAt, &it.VerificationStatus); err != nil {
 			return nil, 0, err
 		}
 		out = append(out, it)
 	}
 	return out, total, rows.Err()
+}
+
+// ItemCategory is one group of a game's items, with how many current items it holds.
+type ItemCategory struct {
+	ID        uuid.UUID `json:"id"`
+	Section   string    `json:"section"`
+	Name      string    `json:"name"`
+	Position  int       `json:"position"`
+	SourceURL *string   `json:"source_url"`
+	Count     int       `json:"count"`
+}
+
+// ListItemCategories returns the game's item categories in display order.
+// Categories with no item in the current version are left out.
+func (s *Store) ListItemCategories(ctx context.Context, gameID uuid.UUID) ([]ItemCategory, error) {
+	rows, err := s.DB.Query(ctx, `SELECT ic.id, ic.section, ic.name, ic.position, ic.source_url, count(iv.id)::int
+	  FROM item_categories ic
+	  JOIN item_versions iv ON iv.category_id = ic.id
+	  JOIN game_versions gv ON gv.id = iv.game_version_id AND gv.is_current
+	  WHERE ic.game_id = $1
+	  GROUP BY ic.id ORDER BY ic.position, ic.name`, gameID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ItemCategory{}
+	for rows.Next() {
+		var c ItemCategory
+		if err := rows.Scan(&c.ID, &c.Section, &c.Name, &c.Position, &c.SourceURL, &c.Count); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
 
 type Character struct {

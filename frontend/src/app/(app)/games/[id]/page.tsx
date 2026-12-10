@@ -11,7 +11,7 @@ export default function GamePage() {
   const { id } = useParams<{ id: string }>();
   const game = useGame(id);
   const caps = game.data?.capabilities || {};
-  const items = useItems(caps.items ? id : '', '', '', 1, 6);
+  const items = useItems(caps.items ? id : '', { perPage: 6 });
   const chars = useCharacters(caps.characters ? id : '');
   const guides = useGuides(id);
   const builds = usePublicBuilds(id);
@@ -32,7 +32,7 @@ export default function GamePage() {
         {g.version_status === 'sample' && <SampleBadge />}
       </PageHeader>
       {g.support_level === 'planned' && (
-        <Note>Support for {g.name} is planned. Game data, builds and the optimizer appear here once a permitted data source is connected.</Note>
+        <Note>Support for {g.name} is planned. {caps.items ? 'Item reference data is available now; builds' : 'Game data, builds'} and the optimizer appear here once a permitted data source is connected.</Note>
       )}
 
       <div className="grid2">
@@ -40,8 +40,8 @@ export default function GamePage() {
           <div className="pad">
             {!caps.items ? <Empty title="No item data yet" /> : items.isLoading ? <Skeleton /> : items.error ? <ErrorState error={items.error} /> : (
               <table className="table">
-                <thead><tr><th>Item</th><th>Cost</th><th>Tags</th></tr></thead>
-                <tbody>{items.data!.data.map((it) => <tr key={it.id}><td>{it.name}</td><td>{it.cost ?? '—'}</td><td>{it.tags.join(', ')}</td></tr>)}</tbody>
+                <thead><tr><th>Item</th><th>Cost</th><th>Category</th></tr></thead>
+                <tbody>{items.data!.data.map((it) => <tr key={it.id}><td>{it.name}</td><td>{it.cost ?? '—'}</td><td>{it.category ?? it.tags.join(', ')}</td></tr>)}</tbody>
               </table>
             )}
             {items.data?.data[0] && <Provenance p={items.data.data[0]} />}

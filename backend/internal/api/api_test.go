@@ -115,15 +115,41 @@ func TestHealthAndGames(t *testing.T) {
 		t.Fatalf("League of Legends should be listed first: %v", data)
 	}
 
-	code, body = e.do("GET", "/games/league-of-legends/items?q=edge", "", nil)
+	code, body = e.do("GET", "/games/league-of-legends/items?q=infinity", "", nil)
 	expect(t, code, 200, body)
 	items := body["data"].([]any)
 	if len(items) != 1 {
 		t.Fatalf("want 1 item, got %v", items)
 	}
 	it := items[0].(map[string]any)
-	if it["verification_status"] != "sample" || it["provider"] != "sample-fixture" || it["patch"] == "" {
+	if it["verification_status"] != "unverified" || it["provider"] != "lol-fandom-wiki" || it["patch"] == "" || it["source_url"] == nil {
 		t.Fatalf("item must carry provenance: %v", it)
+	}
+	if it["section"] != "Shop items" || it["category"] != "Legendary" {
+		t.Fatalf("item must carry its category: %v", it)
+	}
+
+	// Categories come in display order with counts; Minecraft keeps blocks and items apart.
+	code, body = e.do("GET", "/games/league-of-legends/item-categories", "", nil)
+	expect(t, code, 200, body)
+	cats := body["data"].([]any)
+	if len(cats) < 7 || cats[0].(map[string]any)["name"] != "Starter" || cats[0].(map[string]any)["count"].(float64) < 1 {
+		t.Fatalf("league categories: %v", cats)
+	}
+	code, body = e.do("GET", "/games/minecraft/items?section=Blocks&category=Lumber&per_page=50", "", nil)
+	expect(t, code, 200, body)
+	for _, x := range body["data"].([]any) {
+		if m := x.(map[string]any); m["section"] != "Blocks" || m["category"] != "Lumber" {
+			t.Fatalf("section/category filter leaked: %v", m)
+		}
+	}
+	if body["total"].(float64) != 8 {
+		t.Fatalf("want 8 lumber blocks, got %v", body["total"])
+	}
+	code, body = e.do("GET", "/games/minecraft/items?section=Items&q=planks", "", nil)
+	expect(t, code, 200, body)
+	if body["total"].(float64) != 0 {
+		t.Fatalf("planks is a block, not an item: %v", body["data"])
 	}
 
 	code, body = e.do("GET", "/games/nope", "", nil)

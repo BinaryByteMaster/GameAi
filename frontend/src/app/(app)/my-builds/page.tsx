@@ -15,7 +15,9 @@ const GAME = 'league-of-legends';
 function BuildForm({ initial, onDone }: { initial?: Build; onDone: () => void }) {
   const qc = useQueryClient();
   const chars = useCharacters(GAME);
-  const items = useItems(GAME, '', '', 1, 100);
+  const [pickQ, setPickQ] = useState('');
+  // Legendary items by default; a search looks through every shop item.
+  const items = useItems(GAME, { q: pickQ, section: 'Shop items', category: pickQ ? '' : 'Legendary', perPage: 40 });
   const [title, setTitle] = useState(initial?.title || '');
   const [description, setDescription] = useState(initial?.description || '');
   const [character, setCharacter] = useState(initial?.character || '');
@@ -60,6 +62,7 @@ function BuildForm({ initial, onDone }: { initial?: Build; onDone: () => void })
               <button type="button" key={`${n}-${i}`} className="chip active" onClick={() => setPicked(picked.filter((_, j) => j !== i))}>{i + 1}. {n} <X className="i tiny" /></button>
             ))}
           </div>
+          <input className="input" value={pickQ} onChange={(e) => setPickQ(e.target.value)} placeholder="Search items (showing Legendary)" aria-label="Search items to add" style={{ maxWidth: 320, marginBottom: 8 }} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {items.data?.data.map((it) => (
               <button type="button" key={it.id} className="chip" disabled={picked.length >= 6 || picked.includes(it.name)} onClick={() => setPicked([...picked, it.name])}>

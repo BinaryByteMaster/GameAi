@@ -49,6 +49,7 @@ func (s *Server) Router() *gin.Engine {
 	v1.GET("/games", s.listGames)
 	v1.GET("/games/:id", s.getGame)
 	v1.GET("/games/:id/items", s.listItems)
+	v1.GET("/games/:id/item-categories", s.listItemCategories)
 	v1.GET("/games/:id/characters", s.listCharacters)
 	v1.GET("/games/:id/patches", s.listPatches)
 	v1.GET("/guides", s.listGuides)

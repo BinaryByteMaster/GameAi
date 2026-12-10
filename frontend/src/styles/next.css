@@ -224,3 +224,16 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 .auth-legal { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 16px; font-size: 12.5px; }
 .legal-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; font-size: 13px; }
 .legal-links a { color: #94A3B8; } .legal-links a:hover { color: #F1F5F9; }
+
+/* Item Explorer: section tabs, category chips, grouped results */
+.seg { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(8, 20, 48, .7); }
+.seg button { height: 36px; padding: 0 18px; border-radius: 9px; border: 0; background: transparent; color: #cfe0ff; font-size: 15px; font-weight: 600; }
+.seg button.active { background: rgba(40, 140, 255, .32); color: #fff; box-shadow: var(--glow-strong); }
+.seg button small, .cat-chips .chip small { margin-left: 6px; font-size: 12px; color: var(--mute); font-weight: 500; }
+.cat-chips .chip { height: 30px; padding: 0 12px; font-size: 13px; }
+.item-group { margin: 6px 0 22px; }
+.item-group h3 { font-size: 16px; margin: 0 0 10px; color: var(--cyan); letter-spacing: .02em; }
+.item-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.item-tile { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(8, 20, 48, .7); }
+.item-tile b { font-size: 14px; font-weight: 600; }
+.item-tile small { color: var(--gold); font-size: 12.5px; }
