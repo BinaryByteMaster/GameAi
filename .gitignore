@@ -8,3 +8,4 @@ data/
 frontend/next-env.d.ts
 backend/bin/
 *.tsbuildinfo
+__pycache__/
