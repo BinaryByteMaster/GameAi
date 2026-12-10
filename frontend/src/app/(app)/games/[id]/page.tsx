@@ -2,20 +2,22 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowRight, BookOpen, Boxes, Layers, ListChecks, Users } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Boxes, Plus, Search } from 'lucide-react';
 import BuildCard from '@/components/BuildCard';
-import { Empty, ErrorState, GameBadge, Note, PageHeader, Panel, Provenance, SampleBadge, Skeleton, SupportPill } from '@/components/ui';
-import { useCharacters, useGame, useGuides, useItems, usePatches, usePublicBuilds } from '@/lib/queries';
+import SaveButton from '@/components/SaveButton';
+import { Empty, ErrorState, GameBadge, PageHeader, Pager, Skeleton } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { useGame, usePublicBuilds } from '@/lib/queries';
 
-export default function GamePage() {
+// One game's hub: the builds and setups players have shared for it.
+export default function GameHubGamePage() {
   const { id } = useParams<{ id: string }>();
+  const { signedIn } = useAuth();
   const game = useGame(id);
-  const caps = game.data?.capabilities || {};
-  const items = useItems(caps.items ? id : '', '', '', 1, 6);
-  const chars = useCharacters(caps.characters ? id : '');
-  const guides = useGuides(id);
-  const builds = usePublicBuilds(id);
-  const patches = usePatches(id);
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const builds = usePublicBuilds(id, q, page);
 
   if (game.isLoading) return <Skeleton rows={5} />;
   if (game.error) return <ErrorState error={game.error} retry={game.refetch} />;
@@ -24,69 +26,34 @@ export default function GamePage() {
   return (
     <>
       <PageHeader
-        title={<span style={{ display: 'flex', gap: 12, alignItems: 'center' }}><GameBadge slug={g.slug} name={g.name} size={44} />{g.name}</span>}
-        sub={g.description}
+        title={<span style={{ display: 'flex', gap: 12, alignItems: 'center' }}><GameBadge slug={g.slug} name={g.name} size={44} />{g.name} builds</span>}
+        sub={`Builds and setups players have shared for ${g.name}.`}
       >
-        <SupportPill level={g.support_level} />
-        {g.current_version && <span className="chip">Patch {g.current_version}</span>}
-        {g.version_status === 'sample' && <SampleBadge />}
+        <Link className="btn-ghost" href="/games"><ArrowLeft className="i sm" /> All games</Link>
+        {g.capabilities.items && <Link className="btn-ghost" href={`/games/${id}/items`}><Boxes className="i sm" /> Items</Link>}
+        <Link className="btn-primary" href={signedIn ? '/my-builds' : '/login'}><Plus className="i sm" /> Share a build</Link>
       </PageHeader>
-      {g.support_level === 'planned' && (
-        <Note>Support for {g.name} is planned. Game data, builds and the optimizer appear here once a permitted data source is connected.</Note>
-      )}
 
-      <div className="grid2">
-        <Panel title="Items" icon={<Boxes className="i" />} action={caps.items && <Link className="link" href={`/games/${id}/items`}>All items <ArrowRight className="i" /></Link>}>
-          <div className="pad">
-            {!caps.items ? <Empty title="No item data yet" /> : items.isLoading ? <Skeleton /> : items.error ? <ErrorState error={items.error} /> : (
-              <table className="table">
-                <thead><tr><th>Item</th><th>Cost</th><th>Tags</th></tr></thead>
-                <tbody>{items.data!.data.map((it) => <tr key={it.id}><td>{it.name}</td><td>{it.cost ?? '—'}</td><td>{it.tags.join(', ')}</td></tr>)}</tbody>
-              </table>
-            )}
-            {items.data?.data[0] && <Provenance p={items.data.data[0]} />}
-          </div>
-        </Panel>
-
-        <Panel title="Characters" icon={<Users className="i" />} action={caps.characters && <Link className="link" href={`/games/${id}/characters`}>All characters <ArrowRight className="i" /></Link>}>
-          <div className="pad">
-            {!caps.characters ? <Empty title="No character data yet" /> : chars.isLoading ? <Skeleton /> : chars.error ? <ErrorState error={chars.error} /> : (
-              <div className="kv">{chars.data!.data.map((c) => <span key={c.id}>{c.name}{c.roles.length ? ` · ${c.roles.join('/')}` : ''}</span>)}</div>
-            )}
-            {chars.data?.data[0] && <Provenance p={chars.data.data[0]} />}
-          </div>
-        </Panel>
-
-        <Panel title="Guides" icon={<BookOpen className="i" />} action={<Link className="link" href={`/guides?game=${id}`}>All guides <ArrowRight className="i" /></Link>}>
-          <div className="pad stack">
-            {guides.isLoading ? <Skeleton /> : guides.error ? <ErrorState error={guides.error} /> : guides.data!.data.length === 0 ? <Empty title="No guides yet" /> :
-              guides.data!.data.slice(0, 4).map((gd) => (
-                <div key={gd.id}><b>{gd.title}</b> {gd.verification_status === 'sample' && <SampleBadge />}<p className="muted">{gd.summary}</p></div>
-              ))}
-          </div>
-        </Panel>
-
-        <Panel title="Patches" icon={<ListChecks className="i" />}>
-          <div className="pad">
-            {patches.isLoading ? <Skeleton /> : patches.error ? <ErrorState error={patches.error} /> : patches.data!.data.length === 0 ? <Empty title="No patches collected yet" /> : (
-              <table className="table">
-                <thead><tr><th>Version</th><th>Changes</th><th>Source</th></tr></thead>
-                <tbody>{patches.data!.data.map((p) => (
-                  <tr key={p.version}><td>{p.version} {p.is_current && <span className="badge current">Current</span>}</td><td>{p.changes}</td>
-                    <td>{p.verification_status === 'sample' ? <SampleBadge /> : p.provider}</td></tr>
-                ))}</tbody>
-              </table>
-            )}
-          </div>
-        </Panel>
+      <div className="toolbar2">
+        <label className="field" style={{ flex: 1, maxWidth: 380 }}>
+          <Search className="i sm" />
+          <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={`Search ${g.name} builds`} aria-label="Search builds" />
+        </label>
       </div>
 
-      <Panel className="mt" title="Public builds" icon={<Layers className="i" />} action={<Link className="link" href={`/builds?game=${id}`}>Explore <ArrowRight className="i" /></Link>}>
-        <div className="pad grid3">
-          {builds.isLoading ? <Skeleton /> : builds.error ? <ErrorState error={builds.error} /> : builds.data!.data.length === 0 ?
-            <Empty title="No public builds for this game yet" /> : builds.data!.data.slice(0, 6).map((b) => <BuildCard key={b.id} b={b} />)}
-        </div>
-      </Panel>
+      {builds.isLoading ? <Skeleton rows={4} /> : builds.error ? <ErrorState error={builds.error} retry={builds.refetch} /> :
+        builds.data!.data.length === 0 ? (
+          <Empty title={`No ${g.name} builds shared yet`}>Builds that players publish from Build Lab show up here.</Empty>
+        ) : (
+          <>
+            <div className="grid3">
+              {builds.data!.data.map((b) => (
+                <BuildCard key={b.id} b={b}>{signedIn && !b.is_owner && <SaveButton b={b} small />}</BuildCard>
+              ))}
+            </div>
+            <Pager page={page} perPage={12} total={builds.data!.total} onPage={setPage} />
+          </>
+        )}
     </>
   );
 }

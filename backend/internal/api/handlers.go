@@ -57,12 +57,26 @@ func (s *Server) listItems(c *gin.Context) {
 		return
 	}
 	p := httpx.Paging(c)
-	list, total, err := s.Store.ListItems(c.Request.Context(), g.ID, c.Query("q"), c.Query("tag"), p.PerPage, p.Offset)
+	f := store.ItemFilter{Q: c.Query("q"), Tag: c.Query("tag"), Section: c.Query("section"), Category: c.Query("category")}
+	list, total, err := s.Store.ListItems(c.Request.Context(), g.ID, f, p.PerPage, p.Offset)
 	if err != nil {
 		httpx.Internal(c, s.Log, err)
 		return
 	}
 	c.JSON(http.StatusOK, httpx.NewList(list, p, total))
+}
+
+func (s *Server) listItemCategories(c *gin.Context) {
+	g, ok := s.game(c)
+	if !ok {
+		return
+	}
+	cats, err := s.Store.ListItemCategories(c.Request.Context(), g.ID)
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": cats})
 }
 
 func (s *Server) listCharacters(c *gin.Context) {

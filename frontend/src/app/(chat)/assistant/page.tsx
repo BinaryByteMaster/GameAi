@@ -216,7 +216,7 @@ function Assistant() {
           <Link href="/" className="cx-head-logo mob" aria-label="GameAkashic AI home"><Logo size={28} /></Link>
           <h1 className="cx-tab"><Sparkles aria-hidden="true" /> AI Assistant</h1>
           <span className="cx-grow" />
-          <Link href="/games" className="cx-btn"><Gamepad2 aria-hidden="true" /><span className="lbl">My Games</span></Link>
+          <Link href="/items" className="cx-btn"><Gamepad2 aria-hidden="true" /><span className="lbl">My Games</span></Link>
           <NotificationBell />
         </header>
 

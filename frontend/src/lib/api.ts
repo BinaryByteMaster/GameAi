@@ -74,6 +74,17 @@ export type Item = Provenance & {
   stats: Record<string, number>;
   effects: { text: string }[];
   builds_from: string[];
+  section: string | null;
+  category: string | null;
+};
+
+export type ItemCategory = {
+  id: string;
+  section: string;
+  name: string;
+  position: number;
+  source_url: string | null;
+  count: number;
 };
 
 export type Character = Provenance & {

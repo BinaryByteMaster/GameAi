@@ -58,7 +58,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <kbd>Ctrl K</kbd>
           </form>
           <span className="cx-grow" />
-          <Link href="/games" className="cx-btn"><Gamepad2 aria-hidden="true" /><span className="lbl">My Games</span></Link>
+          <Link href="/items" className="cx-btn"><Gamepad2 aria-hidden="true" /><span className="lbl">My Games</span></Link>
           {ready && signedIn && <NotificationBell />}
         </header>
 

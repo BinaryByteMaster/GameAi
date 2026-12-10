@@ -15,7 +15,7 @@ type NavItem = { href: string; label: string; Icon: typeof Home; match?: (p: str
 const WORKSPACE: NavItem[] = [
   { href: '/', label: 'Home', Icon: Home, match: (p) => p === '/' },
   { href: '/assistant', label: 'Ask AI', Icon: MessageSquare },
-  { href: '/games', label: 'Game Hub', Icon: Gamepad2, match: (p) => p.startsWith('/games') && !p.endsWith('/items') },
+  { href: '/games', label: 'Game Hub', Icon: Gamepad2, match: (p) => p.startsWith('/games') && !p.endsWith('/items') && !p.endsWith('/characters') },
   { href: '/my-builds', label: 'Build Lab', Icon: Layers },
   { href: '/builds', label: 'Explore Builds', Icon: Compass, match: (p) => p.startsWith('/builds') },
   { href: '/guides', label: 'Guides', Icon: BookOpen },
@@ -24,7 +24,7 @@ const TOOLS: NavItem[] = [
   { href: '/optimizer', label: 'Build Optimizer', Icon: Wand2 },
   { href: '/simulator', label: 'Simulator', Icon: FlaskConical },
   { href: '/analytics', label: 'Meta Analyzer', Icon: BarChart3 },
-  { href: '/games/league-of-legends/items', label: 'Item Explorer', Icon: Boxes, match: (p) => p.endsWith('/items') },
+  { href: '/items', label: 'Item Explorer', Icon: Boxes, match: (p) => p === '/items' || p.endsWith('/items') || p.endsWith('/characters') },
 ];
 const isOn = (n: NavItem, path: string) => (n.match ? n.match(path) : path === n.href || path.startsWith(n.href + '/'));
 
