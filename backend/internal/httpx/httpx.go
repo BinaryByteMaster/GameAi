@@ -54,9 +54,14 @@ func Internal(c *gin.Context, log *slog.Logger, err error) {
 	Fail(c, http.StatusInternalServerError, "internal", "Something went wrong")
 }
 
-// BodyLimit caps request bodies.
-func BodyLimit(n int64) gin.HandlerFunc {
+// BodyLimit caps request bodies. Routes in larger (by gin route pattern, such
+// as "/api/v1/builds/:id/photos") get their own, higher cap.
+func BodyLimit(def int64, larger map[string]int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		n := def
+		if v, ok := larger[c.FullPath()]; ok {
+			n = v
+		}
 		if c.Request.ContentLength > n {
 			Fail(c, http.StatusRequestEntityTooLarge, "too_large", "Request body is too large")
 			return

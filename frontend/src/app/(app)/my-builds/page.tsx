@@ -3,11 +3,12 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Copy, Globe, Lock, Pencil, Plus, Scale, Trash2, Wand2, X } from 'lucide-react';
+import { Copy, Globe, ImagePlus, Lock, Pencil, Plus, Scale, Trash2, Wand2, X } from 'lucide-react';
 import BuildCard from '@/components/BuildCard';
 import { Empty, ErrorState, Note, PageHeader, Panel, SignInPrompt, Skeleton } from '@/components/ui';
 import BuildItems from '@/components/BuildItems';
-import { api, type Build, type BuildInput, type BuildSlot } from '@/lib/api';
+import { api, mediaUrl, type Build, type BuildInput, type BuildPhoto, type BuildSlot } from '@/lib/api';
+import { MAX_PHOTOS, MAX_UPLOAD_BYTES, PHOTO_TYPES, shrinkPhoto } from '@/lib/photos';
 import { useAuth } from '@/lib/auth';
 import { useCharacters, useGames, useItemCategories, useItems, useMyBuilds } from '@/lib/queries';
 
@@ -102,12 +103,38 @@ function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialG
   const chars = useCharacters(hasChars ? gameSlug : '');
   const [title, setTitle] = useState(initial?.title || '');
   const [description, setDescription] = useState(initial?.description || '');
+  const [videoUrl, setVideoUrl] = useState(initial?.video?.url || '');
   const [character, setCharacter] = useState(initial?.character || '');
   const [picks, setPicks] = useState<Pick[]>(initial?.items.map((i) => ({ name: i.name, slot: i.slot, quantity: i.quantity })) || []);
   const [openSlot, setOpenSlot] = useState<string | null>(null);
+  const [keptPhotos, setKeptPhotos] = useState<BuildPhoto[]>(initial?.photos || []);
+  const [newPhotos, setNewPhotos] = useState<{ file: File; preview: string }[]>([]);
+  const [photoNote, setPhotoNote] = useState('');
+  // Set once the build exists, so retrying after a failed photo upload doesn't create it twice.
+  const [savedId, setSavedId] = useState<string | null>(initial?.id || null);
   const save = useMutation({
-    mutationFn: (body: BuildInput) =>
-      initial ? api<Build>(`/builds/${initial.id}`, { method: 'PATCH', json: body }) : api<Build>('/builds', { method: 'POST', json: { ...body, game: gameSlug } }),
+    mutationFn: async (body: BuildInput) => {
+      let id = savedId;
+      if (id) await api<Build>(`/builds/${id}`, { method: 'PATCH', json: body });
+      else {
+        id = (await api<Build>('/builds', { method: 'POST', json: { ...body, game: gameSlug } })).id;
+        setSavedId(id);
+      }
+      for (const p of initial?.photos || []) {
+        if (!keptPhotos.some((k) => k.id === p.id)) await api(`/builds/${id}/photos/${p.id}`, { method: 'DELETE' });
+      }
+      const pending = [...newPhotos];
+      for (let i = 0; i < pending.length; i++) {
+        setPhotoNote(`Uploading photo ${i + 1} of ${pending.length}…`);
+        const fd = new FormData();
+        fd.append('photo', await shrinkPhoto(pending[i].file), 'photo.jpg');
+        const b = await api<Build>(`/builds/${id}/photos`, { method: 'POST', body: fd });
+        setKeptPhotos(b.photos);
+        setNewPhotos((cur) => cur.filter((x) => x !== pending[i]));
+      }
+      setPhotoNote('');
+    },
+    onError: () => setPhotoNote(''),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-builds'] });
       qc.invalidateQueries({ queryKey: ['builds'] });
@@ -123,7 +150,7 @@ function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialG
         className="form pad"
         onSubmit={(e) => {
           e.preventDefault();
-          const body: BuildInput = { title, description: description || null, items: picks.map((p) => ({ name: p.name, slot: p.slot, quantity: p.quantity })) };
+          const body: BuildInput = { title, description: description || null, video_url: videoUrl.trim(), items: picks.map((p) => ({ name: p.name, slot: p.slot, quantity: p.quantity })) };
           if (!initial) body.character = hasChars ? character || null : null;
           save.mutate(body);
         }}
@@ -149,6 +176,48 @@ function BuildForm({ initial, initialGame, onDone }: { initial?: Build; initialG
         </div>
         <label><span>Notes</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000}
           placeholder={t?.kind === 'Factory setup' ? 'Layout, ratios, which recipes you used…' : 'When to use it, what it is good against…'} /></label>
+        <label>
+          <span>How-to video (optional)</span>
+          <input className="input" type="url" inputMode="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} maxLength={300}
+            placeholder="Paste a YouTube, Twitch or Vimeo link" aria-describedby="video-help" />
+          <small id="video-help" className="muted" style={{ display: 'block', marginTop: 6, fontSize: 12.5 }}>
+            Show players how to do it. Upload your video to YouTube (unlisted works), Twitch or Vimeo and paste the link. Add ?t=90 to start at 1:30.
+          </small>
+        </label>
+        <div>
+          <span className="muted" style={{ fontSize: 13 }}>Photos (optional, up to {MAX_PHOTOS}). Screenshots of your build, base or factory. JPEG, PNG or WebP.</span>
+          <div className="photo-picker">
+            {keptPhotos.map((p) => (
+              <figure key={p.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(p.url)} alt="" />
+                <button type="button" aria-label="Remove photo" onClick={() => setKeptPhotos(keptPhotos.filter((x) => x.id !== p.id))}><X className="i tiny" /></button>
+              </figure>
+            ))}
+            {newPhotos.map((p) => (
+              <figure key={p.preview} className="pending">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.preview} alt="" />
+                <button type="button" aria-label="Remove photo" onClick={() => { URL.revokeObjectURL(p.preview); setNewPhotos(newPhotos.filter((x) => x !== p)); }}><X className="i tiny" /></button>
+              </figure>
+            ))}
+            {keptPhotos.length + newPhotos.length < MAX_PHOTOS && (
+              <label className="photo-add">
+                <ImagePlus className="i" />
+                <span>Add photos</span>
+                <input type="file" accept={PHOTO_TYPES} multiple hidden onChange={(e) => {
+                  const room = MAX_PHOTOS - keptPhotos.length - newPhotos.length;
+                  const files = Array.from(e.target.files || []);
+                  const ok = files.filter((f) => PHOTO_TYPES.split(',').includes(f.type) && f.size <= MAX_UPLOAD_BYTES).slice(0, room);
+                  setPhotoNote(ok.length < files.length ? `Skipped ${files.length - ok.length} file(s): photos must be JPEG, PNG or WebP, at most 8 MB, and ${MAX_PHOTOS} per build.` : '');
+                  setNewPhotos([...newPhotos, ...ok.map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+                  e.target.value = '';
+                }} />
+              </label>
+            )}
+          </div>
+          {photoNote && <small className="muted" role="status" style={{ display: 'block', marginTop: 6 }}>{photoNote}</small>}
+        </div>
         {t ? (
           <div className="stack" style={{ gap: 10 }}>
             <span className="muted" style={{ fontSize: 13 }}>{t.kind}. Pick items for each part; items come from the Item Explorer data.</span>

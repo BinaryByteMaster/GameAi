@@ -7,11 +7,16 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -23,12 +28,14 @@ import (
 	"github.com/binarybytemaster/gameai/backend/internal/api"
 	"github.com/binarybytemaster/gameai/backend/internal/auth"
 	"github.com/binarybytemaster/gameai/backend/internal/config"
+	"github.com/binarybytemaster/gameai/backend/internal/media"
 	"github.com/binarybytemaster/gameai/backend/internal/store"
 )
 
 const secret = "test-secret-test-secret-test-secret-123"
 
 type env struct {
+	dir string
 	t   *testing.T
 	srv *httptest.Server
 	v   *auth.Verifier
@@ -58,10 +65,12 @@ func setup(t *testing.T) *env {
 	}
 	v, _ := auth.NewVerifier(ctx, "", secret, "test-issuer", "authenticated")
 	cfg := config.Config{Env: "test", CORSOrigins: []string{"http://localhost:3000"}, BodyLimit: 1 << 20}
-	s := &api.Server{Cfg: cfg, Store: st, Auth: v, AI: ai.Mock{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	photos := media.Local{Dir: t.TempDir()}
+	st.MediaURL = photos.URL
+	s := &api.Server{Cfg: cfg, Store: st, Auth: v, AI: ai.Mock{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Media: photos}
 	srv := httptest.NewServer(s.Router())
 	t.Cleanup(srv.Close)
-	return &env{t: t, srv: srv, v: v, st: st}
+	return &env{t: t, srv: srv, v: v, st: st, dir: photos.Dir}
 }
 
 func (e *env) token(name string) string {
@@ -710,5 +719,161 @@ func TestBuildsForEveryGame(t *testing.T) {
 		if c := x.(map[string]any)["category"]; c != "Rifles" && c != "Sidearms" {
 			t.Fatalf("unexpected category %v", c)
 		}
+	}
+}
+
+func TestBuildVideo(t *testing.T) {
+	e := setup(t)
+	alice, bob := e.token("Alice"), e.token("Bob")
+
+	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "league-of-legends", "title": "Bad video", "video_url": "https://evil.example.com/x.mp4"})
+	expect(t, code, 422, body)
+
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "minecraft", "title": "Starter base", "video_url": "youtu.be/dQw4w9WgXcQ?t=75"})
+	expect(t, code, 201, body)
+	id := body["id"].(string)
+	v := body["video"].(map[string]any)
+	if v["provider"] != "youtube" || v["id"] != "dQw4w9WgXcQ" || v["start"] != 75.0 || v["url"] != "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=75s" {
+		t.Fatalf("unexpected video: %v", v)
+	}
+
+	// Editing other fields keeps the video; a new link replaces it; "" removes it. None of this makes a new version.
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"title": "Starter base v2"})
+	expect(t, code, 200, body)
+	if body["video"] == nil {
+		t.Fatalf("video lost on edit: %v", body)
+	}
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"video_url": "https://clips.twitch.tv/SomeClipSlug"})
+	expect(t, code, 200, body)
+	if body["video"].(map[string]any)["provider"] != "twitch_clip" || body["version"].(float64) != 1 {
+		t.Fatalf("video not replaced: %v", body)
+	}
+	code, body = e.do("PATCH", "/builds/"+id, bob, map[string]any{"video_url": "https://vimeo.com/76979871"})
+	if code != 404 && code != 403 {
+		t.Fatalf("someone else changed the video: %d %v", code, body)
+	}
+
+	// Published: others see the video, and a copy keeps it.
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": true})
+	expect(t, code, 200, body)
+	code, body = e.do("GET", "/builds?game=minecraft", "", nil)
+	expect(t, code, 200, body)
+	if body["data"].([]any)[0].(map[string]any)["video"] == nil {
+		t.Fatalf("public feed misses the video: %v", body)
+	}
+	code, body = e.do("POST", "/builds/"+id+"/duplicate", bob, nil)
+	expect(t, code, 201, body)
+	if body["video"] == nil {
+		t.Fatalf("copy lost the video: %v", body)
+	}
+
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"video_url": ""})
+	expect(t, code, 200, body)
+	if body["video"] != nil {
+		t.Fatalf("video not removed: %v", body)
+	}
+}
+
+func (e *env) upload(buildID, tok string, data []byte) (int, map[string]any) {
+	e.t.Helper()
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	fw, _ := w.CreateFormFile("photo", "shot.png")
+	_, _ = fw.Write(data)
+	_ = w.Close()
+	req, _ := http.NewRequest("POST", e.srv.URL+"/api/v1/builds/"+buildID+"/photos", &buf)
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+tok)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	out := map[string]any{}
+	_ = json.NewDecoder(res.Body).Decode(&out)
+	return res.StatusCode, out
+}
+
+func testPNG(w, h int) []byte {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for x := 0; x < w; x++ {
+		img.Set(x, x%h, color.RGBA{0, 200, 255, 255})
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	return buf.Bytes()
+}
+
+func TestBuildPhotos(t *testing.T) {
+	e := setup(t)
+	alice, bob := e.token("Alice"), e.token("Bob")
+	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "minecraft", "title": "Castle"})
+	expect(t, code, 201, body)
+	id := body["id"].(string)
+	if len(body["photos"].([]any)) != 0 {
+		t.Fatalf("new build should have no photos: %v", body)
+	}
+
+	// Not an image, someone else's build, signed out.
+	code, body = e.upload(id, alice, []byte("<svg/>"))
+	expect(t, code, 422, body)
+	code, body = e.upload(id, bob, testPNG(10, 10))
+	if code != 404 && code != 403 {
+		t.Fatalf("bob uploaded to alice's build: %d %v", code, body)
+	}
+
+	// A big PNG is shrunk to 1600px and stored as JPEG.
+	code, body = e.upload(id, alice, testPNG(3200, 800))
+	expect(t, code, 201, body)
+	p := body["photos"].([]any)[0].(map[string]any)
+	if p["width"] != 1600.0 || p["height"] != 400.0 || !strings.HasPrefix(p["url"].(string), "/api/v1/media/builds/"+id+"/") {
+		t.Fatalf("unexpected photo: %v", p)
+	}
+	res, err := http.Get(e.srv.URL + p["url"].(string))
+	if err != nil || res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("photo not served: %v %v", res, err)
+	}
+	res.Body.Close()
+	if res, _ := http.Get(e.srv.URL + "/api/v1/media/../../etc/passwd"); res.StatusCode != 404 {
+		t.Fatalf("media path traversal: %d", res.StatusCode)
+	}
+
+	// At most 6 per build.
+	for i := 0; i < 5; i++ {
+		code, body = e.upload(id, alice, testPNG(20, 20))
+		expect(t, code, 201, body)
+	}
+	code, body = e.upload(id, alice, testPNG(20, 20))
+	expect(t, code, 422, body)
+
+	// A copy shares the files; deleting the original's photo keeps the copy's file.
+	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": true})
+	expect(t, code, 200, body)
+	code, body = e.do("POST", "/builds/"+id+"/duplicate", bob, nil)
+	expect(t, code, 201, body)
+	copyID := body["id"].(string)
+	if len(body["photos"].([]any)) != 6 {
+		t.Fatalf("copy should have 6 photos: %v", body)
+	}
+	photoID := p["id"].(string)
+	file := filepath.Join(e.dir, strings.TrimPrefix(p["url"].(string), "/api/v1/media/"))
+	code, body = e.do("DELETE", "/builds/"+id+"/photos/"+photoID, bob, nil)
+	if code != 403 && code != 404 {
+		t.Fatalf("bob deleted alice's photo: %d", code)
+	}
+	code, body = e.do("DELETE", "/builds/"+id+"/photos/"+photoID, alice, nil)
+	expect(t, code, 200, body)
+	if len(body["photos"].([]any)) != 5 {
+		t.Fatalf("want 5 photos left: %v", body)
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatalf("file still used by the copy was deleted: %v", err)
+	}
+	code, body = e.do("DELETE", "/builds/"+copyID, bob, nil)
+	if code != 204 {
+		t.Fatalf("delete copy: %d %v", code, body)
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatalf("unused file should be deleted: %v", err)
 	}
 }

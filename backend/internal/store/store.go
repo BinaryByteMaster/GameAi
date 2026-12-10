@@ -21,7 +21,11 @@ var (
 	ErrInvalid   = errors.New("invalid")
 )
 
-type Store struct{ DB *pgxpool.Pool }
+type Store struct {
+	DB *pgxpool.Pool
+	// MediaURL turns a stored photo's path into the URL browsers load it from.
+	MediaURL func(path string) string
+}
 
 func Open(ctx context.Context, url string) (*Store, error) {
 	cfg, err := pgxpool.ParseConfig(url)

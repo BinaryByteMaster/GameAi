@@ -259,10 +259,16 @@ func (s *Server) deleteBuild(c *gin.Context) {
 	if !ok {
 		return
 	}
+	paths, err := s.Store.PhotoPaths(c.Request.Context(), id, viewerID(c))
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
 	if err := s.Store.DeleteBuild(c.Request.Context(), id, viewerID(c)); err != nil {
 		s.storeErr(c, err)
 		return
 	}
+	s.removeUnusedPhotos(c, paths)
 	s.Log.Info("audit", "action", "build.delete", "user", viewerID(c), "build", id)
 	c.Status(http.StatusNoContent)
 }
@@ -586,11 +592,17 @@ func (s *Server) deleteMe(c *gin.Context) {
 		httpx.Fail(c, http.StatusForbidden, "reauth_required", "For your safety, sign in again, then delete your account within 10 minutes.")
 		return
 	}
+	photos, err := s.Store.PhotoPaths(c, uuid.Nil, u.ID)
+	if err != nil {
+		httpx.Internal(c, s.Log, err)
+		return
+	}
 	_, authDeleted, err := s.Store.DeleteAccount(c, u.ID)
 	if err != nil {
 		httpx.Internal(c, s.Log, err)
 		return
 	}
+	s.removeUnusedPhotos(c, photos)
 	if !authDeleted && s.Cfg.SupabaseSecretKey != "" && s.Cfg.SupabaseURL != "" {
 		if err := s.deleteAuthUser(c, u.ID); err != nil {
 			s.Log.Error("delete auth user", "id", c.GetString(httpx.RequestIDKey), "err", err)

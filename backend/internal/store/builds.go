@@ -32,13 +32,16 @@ type Build struct {
 	IsStale     bool            `json:"is_stale"`
 	Items       []BuildItem     `json:"items"`
 	Assumptions json.RawMessage `json:"assumptions"`
-	Owner       BuildOwner      `json:"owner"`
-	IsOwner     bool            `json:"is_owner"`
-	IsSaved     bool            `json:"is_saved"`
-	ForkedFrom  *uuid.UUID      `json:"forked_from"`
-	PublishedAt *time.Time      `json:"published_at"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	// Video is the how-to video the author linked, or nil.
+	Video       *Video       `json:"video"`
+	Photos      []BuildPhoto `json:"photos"`
+	Owner       BuildOwner   `json:"owner"`
+	IsOwner     bool         `json:"is_owner"`
+	IsSaved     bool         `json:"is_saved"`
+	ForkedFrom  *uuid.UUID   `json:"forked_from"`
+	PublishedAt *time.Time   `json:"published_at"`
+	CreatedAt   time.Time    `json:"created_at"`
+	UpdatedAt   time.Time    `json:"updated_at"`
 }
 
 type BuildGame struct {
@@ -54,7 +57,7 @@ type BuildOwner struct {
 
 const buildSelect = `SELECT b.id, b.title, b.description, g.id, g.slug, g.name,
   (SELECT cv.name FROM character_versions cv WHERE cv.character_id = b.character_id ORDER BY cv.collected_at DESC LIMIT 1),
-  b.visibility, b.current_version, v.patch,
+  b.visibility, b.current_version, v.patch, b.video_url,
   (v.patch IS NOT NULL AND cur.version IS NOT NULL AND v.patch <> cur.version),
   v.assumptions, p.id, p.display_name, b.forked_from, b.published_at, b.created_at, b.updated_at, v.id
   FROM builds b
@@ -70,10 +73,16 @@ func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID)
 	for rows.Next() {
 		var b Build
 		var vid uuid.UUID
+		var video *string
 		if err := rows.Scan(&b.ID, &b.Title, &b.Description, &b.Game.ID, &b.Game.Slug, &b.Game.Name, &b.Character,
-			&b.Visibility, &b.Version, &b.Patch, &b.IsStale, &b.Assumptions, &b.Owner.ID, &b.Owner.DisplayName,
+			&b.Visibility, &b.Version, &b.Patch, &video, &b.IsStale, &b.Assumptions, &b.Owner.ID, &b.Owner.DisplayName,
 			&b.ForkedFrom, &b.PublishedAt, &b.CreatedAt, &b.UpdatedAt, &vid); err != nil {
 			return nil, err
+		}
+		if video != nil {
+			if v, err := ParseVideo(*video); err == nil {
+				b.Video = &v
+			}
 		}
 		b.IsOwner = viewer != uuid.Nil && viewer == b.Owner.ID
 		b.Items = []BuildItem{}
@@ -82,6 +91,9 @@ func (s *Store) scanBuilds(ctx context.Context, rows pgx.Rows, viewer uuid.UUID)
 	}
 	if err := rows.Err(); err != nil || len(out) == 0 {
 		return out, err
+	}
+	if err := s.loadPhotos(ctx, out); err != nil {
+		return nil, err
 	}
 	idx := map[uuid.UUID]int{}
 	for i, v := range versionIDs {
@@ -222,10 +234,12 @@ func (s *Store) ListSavedBuilds(ctx context.Context, user uuid.UUID, limit, offs
 }
 
 type BuildInput struct {
-	Game        string          `json:"game"`
-	Character   *string         `json:"character"`
-	Title       *string         `json:"title"`
-	Description *string         `json:"description"`
+	Game        string  `json:"game"`
+	Character   *string `json:"character"`
+	Title       *string `json:"title"`
+	Description *string `json:"description"`
+	// VideoURL links a how-to video; "" removes it.
+	VideoURL    *string         `json:"video_url"`
 	Items       *[]ItemEntry    `json:"items"`
 	Assumptions json.RawMessage `json:"assumptions"`
 }
@@ -251,6 +265,22 @@ func (e *ItemEntry) UnmarshalJSON(b []byte) error {
 	}
 	*e = ItemEntry(p)
 	return nil
+}
+
+// videoValue checks a video link from the client. It returns (nil, false)
+// when the field was not sent, and ("", true) when it should be removed.
+func videoValue(in *string) (*string, bool, error) {
+	if in == nil {
+		return nil, false, nil
+	}
+	if strings.TrimSpace(*in) == "" {
+		return nil, true, nil
+	}
+	v, err := ParseVideo(*in)
+	if err != nil {
+		return nil, false, err
+	}
+	return &v.URL, true, nil
 }
 
 // resolveItems checks each entry against the game's build template and its
@@ -382,6 +412,10 @@ func (s *Store) CreateBuild(ctx context.Context, owner uuid.UUID, in BuildInput)
 	if in.Description != nil && len([]rune(*in.Description)) > 2000 {
 		return uuid.Nil, fmt.Errorf("%w: description is too long", ErrInvalid)
 	}
+	video, _, err := videoValue(in.VideoURL)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	game, err := s.GetGame(ctx, in.Game)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("%w: unknown game", ErrInvalid)
@@ -411,8 +445,8 @@ func (s *Store) CreateBuild(ctx context.Context, owner uuid.UUID, in BuildInput)
 		return uuid.Nil, err
 	}
 	var id uuid.UUID
-	if err := tx.QueryRow(ctx, `INSERT INTO builds (owner_id, game_id, character_id, title, description) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		owner, game.ID, charID, title, in.Description).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO builds (owner_id, game_id, character_id, title, description, video_url) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+		owner, game.ID, charID, title, in.Description, video).Scan(&id); err != nil {
 		return uuid.Nil, err
 	}
 	if err := writeVersion(ctx, tx, id, game.ID, 1, items, in.Assumptions); err != nil {
@@ -461,6 +495,10 @@ func (s *Store) UpdateBuild(ctx context.Context, id, owner uuid.UUID, in BuildIn
 	if in.Description != nil && len([]rune(*in.Description)) > 2000 {
 		return fmt.Errorf("%w: description is too long", ErrInvalid)
 	}
+	video, setVideo, err := videoValue(in.VideoURL)
+	if err != nil {
+		return err
+	}
 	if in.Items != nil || len(in.Assumptions) > 0 {
 		var slug string
 		if err := tx.QueryRow(ctx, `SELECT slug FROM games WHERE id = $1`, gameID).Scan(&slug); err != nil {
@@ -498,7 +536,8 @@ func (s *Store) UpdateBuild(ctx context.Context, id, owner uuid.UUID, in BuildIn
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE builds SET title = COALESCE($2, title), description = COALESCE($3, description),
-	  current_version = $4, updated_at = now() WHERE id = $1`, id, in.Title, in.Description, version); err != nil {
+	  video_url = CASE WHEN $5 THEN $6 ELSE video_url END,
+	  current_version = $4, updated_at = now() WHERE id = $1`, id, in.Title, in.Description, version, setVideo, video); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -555,8 +594,8 @@ func (s *Store) DuplicateBuild(ctx context.Context, id, owner uuid.UUID) (uuid.U
 		title = string([]rune(title)[:73])
 	}
 	var newID uuid.UUID
-	if err := tx.QueryRow(ctx, `INSERT INTO builds (owner_id, game_id, character_id, title, description, forked_from)
-	  SELECT $2, game_id, character_id, $3, description, id FROM builds WHERE id = $1 RETURNING id`,
+	if err := tx.QueryRow(ctx, `INSERT INTO builds (owner_id, game_id, character_id, title, description, video_url, forked_from)
+	  SELECT $2, game_id, character_id, $3, description, video_url, id FROM builds WHERE id = $1 RETURNING id`,
 		id, owner, title+" (copy)").Scan(&newID); err != nil {
 		return uuid.Nil, err
 	}
@@ -566,6 +605,11 @@ func (s *Store) DuplicateBuild(ctx context.Context, id, owner uuid.UUID) (uuid.U
 	  SELECT v.id, bi.position, bi.item_id, bi.item_name, bi.slot, bi.quantity FROM v, build_items bi
 	  JOIN build_versions sv ON sv.id = bi.build_version_id WHERE sv.build_id = $1 AND sv.version = $3`,
 		id, newID, src.Version); err != nil {
+		return uuid.Nil, err
+	}
+	// The copy shares the photo files (deleted only when no build uses them).
+	if _, err := tx.Exec(ctx, `INSERT INTO build_photos (build_id, position, object_path, width, height, bytes)
+	  SELECT $2, position, object_path, width, height, bytes FROM build_photos WHERE build_id = $1`, id, newID); err != nil {
 		return uuid.Nil, err
 	}
 	return newID, tx.Commit(ctx)
