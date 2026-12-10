@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { AlertTriangle, Globe, Lock } from 'lucide-react';
 import type { Build } from '@/lib/api';
+import BuildItems from './BuildItems';
 
 export default function BuildCard({ b, children }: { b: Build; children?: React.ReactNode }) {
   return (
@@ -19,11 +20,7 @@ export default function BuildCard({ b, children }: { b: Build; children?: React.
         {b.patch && <span>Patch {b.patch}</span>}
         {!b.is_owner && <span>by {b.owner.display_name}</span>}
       </div>
-      {b.items.length > 0 ? (
-        <div className="items-row">{b.items.map((it) => <span key={it.position}><b>{it.position + 1}</b>{it.name}</span>)}</div>
-      ) : (
-        <small className="muted">No items yet</small>
-      )}
+      <BuildItems b={b} compact />
       {children && <div className="acts">{children}</div>}
     </article>
   );

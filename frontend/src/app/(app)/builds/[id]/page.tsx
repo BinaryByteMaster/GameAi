@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle, Copy, Link2, Pencil } from 'lucide-react';
+import BuildItems, { useTemplate } from '@/components/BuildItems';
 import SaveButton from '@/components/SaveButton';
 import { ErrorState, Note, PageHeader, Panel, Skeleton } from '@/components/ui';
 import { api, type Build } from '@/lib/api';
@@ -17,6 +18,7 @@ export default function BuildPage() {
   const { signedIn } = useAuth();
   const build = useBuild(id);
   const [copied, setCopied] = useState(false);
+  const t = useTemplate(build.data?.game.slug || '');
   const dup = useMutation({
     mutationFn: () => api<Build>(`/builds/${id}/duplicate`, { method: 'POST' }),
     onSuccess: (b) => router.push(`/builds/${b.id}`),
@@ -38,17 +40,11 @@ export default function BuildPage() {
         {signedIn && !b.is_owner && <SaveButton b={b} />}
         {signedIn && <button className="btn-primary" disabled={dup.isPending} onClick={() => dup.mutate()}><Copy className="i sm" /> Duplicate</button>}
       </PageHeader>
-      {b.is_stale && <Note tone="warn"><AlertTriangle className="i tiny" /> Saved on patch {b.patch}, which is no longer current. Item stats may have changed.</Note>}
+      {b.is_stale && <Note tone="warn"><AlertTriangle className="i tiny" /> Saved on patch {b.patch}, which is no longer current. Item data may have changed.</Note>}
       {dup.error && <ErrorState error={dup.error} />}
       <div className="grid2">
-        <Panel title="Items and order">
-          <div className="pad">
-            {b.items.length === 0 ? <p className="muted">No items.</p> : (
-              <ol className="stack" style={{ listStyle: 'none', gap: 8 }}>
-                {b.items.map((it) => <li key={it.position} className="items-row"><span><b>{it.position + 1}</b>{it.name}</span></li>)}
-              </ol>
-            )}
-          </div>
+        <Panel title={t ? `${t.kind}` : 'Items'}>
+          <div className="pad"><BuildItems b={b} /></div>
         </Panel>
         <Panel title="Details">
           <div className="pad">

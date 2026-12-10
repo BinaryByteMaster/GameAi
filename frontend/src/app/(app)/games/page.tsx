@@ -21,7 +21,7 @@ export default function GameHubPage() {
   return (
     <>
       <PageHeader title="Game Hub" sub="Builds and setups that players publish and share. Find one to copy, or share your own.">
-        <Link className="btn-primary" href={signedIn ? '/my-builds' : '/login'}><Plus className="i sm" /> Share a build</Link>
+        <Link className="btn-primary" href={signedIn ? (game ? `/my-builds?new=${game}` : '/my-builds?new=league-of-legends') : '/login'}><Plus className="i sm" /> Share a build</Link>
       </PageHeader>
 
       <div className="toolbar2" aria-label="Games">
@@ -42,7 +42,7 @@ export default function GameHubPage() {
 
       {builds.isLoading ? <Skeleton rows={4} /> : builds.error ? <ErrorState error={builds.error} retry={builds.refetch} /> :
         builds.data!.data.length === 0 ? (
-          <Empty title="Nothing shared yet" action={<Link className="btn-primary" href={signedIn ? '/my-builds' : '/login'}><Plus className="i sm" /> Share the first one</Link>}>
+          <Empty title="Nothing shared yet" action={<Link className="btn-primary" href={signedIn ? (game ? `/my-builds?new=${game}` : '/my-builds?new=league-of-legends') : '/login'}><Plus className="i sm" /> Share the first one</Link>}>
             Builds that players publish from Build Lab show up here.
           </Empty>
         ) : (

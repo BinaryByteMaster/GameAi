@@ -19,6 +19,8 @@ type Game struct {
 	Capabilities   json.RawMessage `json:"capabilities"`
 	CurrentVersion *string         `json:"current_version"`
 	VersionStatus  *string         `json:"version_status"`
+	// BuildTemplate is the shape of a build in this game; nil when it has none.
+	BuildTemplate *BuildTemplate `json:"build_template"`
 }
 
 const gameCols = `g.id, g.slug, g.name, g.genre, g.studio, g.description, g.support_level, g.capabilities,
@@ -26,8 +28,12 @@ const gameCols = `g.id, g.slug, g.name, g.genre, g.studio, g.description, g.supp
 const gameFrom = ` FROM games g LEFT JOIN game_versions cv ON cv.game_id = g.id AND cv.is_current`
 
 func scanGame(row interface{ Scan(...any) error }, g *Game) error {
-	return row.Scan(&g.ID, &g.Slug, &g.Name, &g.Genre, &g.Studio, &g.Description, &g.SupportLevel, &g.Capabilities,
-		&g.CurrentVersion, &g.VersionStatus)
+	if err := row.Scan(&g.ID, &g.Slug, &g.Name, &g.Genre, &g.Studio, &g.Description, &g.SupportLevel, &g.Capabilities,
+		&g.CurrentVersion, &g.VersionStatus); err != nil {
+		return err
+	}
+	g.BuildTemplate = TemplateFor(g.Slug)
+	return nil
 }
 
 func (s *Store) ListGames(ctx context.Context, q, support string, limit, offset int) ([]Game, int, error) {
@@ -89,9 +95,12 @@ type Item struct {
 	Provenance
 }
 
-// ItemFilter narrows ListItems. Empty fields match everything.
+// ItemFilter narrows ListItems. Empty fields match everything. Sections and
+// Categories each match any of their values (Build Lab fills a slot that takes
+// several categories), and both must match when both are given.
 type ItemFilter struct {
-	Q, Tag, Section, Category string
+	Q, Tag               string
+	Sections, Categories []string
 }
 
 // ListItems returns items of the game's current version, ordered by category
@@ -102,8 +111,8 @@ func (s *Store) ListItems(ctx context.Context, gameID uuid.UUID, f ItemFilter, l
 	  JOIN game_versions gv ON gv.id = iv.game_version_id AND gv.is_current
 	  LEFT JOIN item_categories ic ON ic.id = iv.category_id
 	  WHERE gi.game_id = $1 AND ($2 = '' OR iv.name ILIKE $3) AND ($4 = '' OR $4 = ANY(iv.tags))
-	    AND ($5 = '' OR ic.section = $5) AND ($6 = '' OR ic.name = $6)`
-	args := []any{gameID, f.Q, like(f.Q), f.Tag, f.Section, f.Category}
+	    AND (cardinality($5::text[]) = 0 OR ic.section = ANY($5)) AND (cardinality($6::text[]) = 0 OR ic.name = ANY($6))`
+	args := []any{gameID, f.Q, like(f.Q), f.Tag, nonEmpty(f.Sections), nonEmpty(f.Categories)}
 	var total int
 	if err := s.DB.QueryRow(ctx, `SELECT count(*)`+from, args...).Scan(&total); err != nil {
 		return nil, 0, err
@@ -270,4 +279,15 @@ func (s *Store) HasVersion(ctx context.Context, gameID uuid.UUID, version string
 	var ok bool
 	err := s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM game_versions WHERE game_id = $1 AND version = $2)`, gameID, version).Scan(&ok)
 	return ok, err
+}
+
+// nonEmpty drops blank values and never returns nil, so SQL sees an empty array.
+func nonEmpty(v []string) []string {
+	out := []string{}
+	for _, x := range v {
+		if x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }
