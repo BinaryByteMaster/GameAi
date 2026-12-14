@@ -18,9 +18,8 @@ const (
 // checkPhotoRoom fails when the build or the owner has no room for another photo.
 func checkPhotoRoom(ctx context.Context, tx pgx.Tx, build, owner uuid.UUID) (next int, err error) {
 	var n, total int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE bp.build_id = $1), count(*),
-	    coalesce(max(bp.position) FILTER (WHERE bp.build_id = $1) + 1, 0)
-	  FROM build_photos bp JOIN builds b ON b.id = bp.build_id WHERE b.owner_id = $2`, build, owner).Scan(&n, &total, &next); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE bp.build_id = $1), count(*)
+	  FROM build_photos bp JOIN builds b ON b.id = bp.build_id WHERE b.owner_id = $2 AND bp.kind = 'photo'`, build, owner).Scan(&n, &total); err != nil {
 		return 0, err
 	}
 	if n >= MaxPhotosPerBuild {
@@ -29,14 +28,25 @@ func checkPhotoRoom(ctx context.Context, tx pgx.Tx, build, owner uuid.UUID) (nex
 	if total >= MaxPhotosPerUser {
 		return 0, fmt.Errorf("%w: you have reached %d photos; delete some to add more", ErrInvalid, MaxPhotosPerUser)
 	}
-	return min(next, 99), nil
+	return nextBuildPosition(ctx, tx, build)
 }
 
+// nextBuildPosition is where a new photo or video goes (after all others).
+func nextBuildPosition(ctx context.Context, tx pgx.Tx, build uuid.UUID) (int, error) {
+	var next int
+	err := tx.QueryRow(ctx, `SELECT coalesce(max(position) + 1, 0) FROM build_photos WHERE build_id = $1`, build).Scan(&next)
+	return min(next, 99), err
+}
+
+// BuildPhoto is a photo or an uploaded video on a build or a post.
 type BuildPhoto struct {
 	ID     uuid.UUID `json:"id"`
+	Kind   string    `json:"kind"` // "photo" or "video"
 	URL    string    `json:"url"`
 	Width  int       `json:"width"`
 	Height int       `json:"height"`
+	// DurationMs is a video's length when known.
+	DurationMs *int `json:"duration_ms,omitempty"`
 }
 
 func (s *Store) photoURL(path string) string {
@@ -79,7 +89,7 @@ func (s *Store) AddPhoto(ctx context.Context, build, owner uuid.UUID, path strin
 	if err != nil {
 		return BuildPhoto{}, err
 	}
-	p := BuildPhoto{Width: w, Height: h, URL: s.photoURL(path)}
+	p := BuildPhoto{Kind: "photo", Width: w, Height: h, URL: s.photoURL(path)}
 	if err := tx.QueryRow(ctx, `INSERT INTO build_photos (build_id, position, object_path, width, height, bytes)
 	  VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, build, next, path, w, h, size).Scan(&p.ID); err != nil {
 		return BuildPhoto{}, err
@@ -144,7 +154,7 @@ func (s *Store) loadPhotos(ctx context.Context, out []Build) error {
 		idx[out[i].ID] = i
 		out[i].Photos = []BuildPhoto{}
 	}
-	rows, err := s.DB.Query(ctx, `SELECT build_id, id, object_path, width, height FROM build_photos
+	rows, err := s.DB.Query(ctx, `SELECT build_id, id, kind, object_path, width, height, duration_ms FROM build_photos
 	  WHERE build_id = ANY($1) ORDER BY build_id, position`, ids)
 	if err != nil {
 		return err
@@ -154,7 +164,7 @@ func (s *Store) loadPhotos(ctx context.Context, out []Build) error {
 		var bid uuid.UUID
 		var p BuildPhoto
 		var path string
-		if err := rows.Scan(&bid, &p.ID, &path, &p.Width, &p.Height); err != nil {
+		if err := rows.Scan(&bid, &p.ID, &p.Kind, &path, &p.Width, &p.Height, &p.DurationMs); err != nil {
 			return err
 		}
 		p.URL = s.photoURL(path)

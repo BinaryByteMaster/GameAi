@@ -42,6 +42,30 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   return data as T;
 }
 
+/**
+ * Sends a file as the raw request body (videos), reporting upload progress
+ * from 0 to 1. fetch() can't report upload progress, so this uses XHR.
+ */
+export async function apiUpload<T>(path: string, file: Blob, contentType: string, onProgress?: (done: number) => void): Promise<T> {
+  const headers = await authHeaders();
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/api/v1${path}`);
+    headers.forEach((v, k) => xhr.setRequestHeader(k, v));
+    xhr.setRequestHeader('Content-Type', contentType);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    xhr.onerror = () => reject(new ApiError(0, 'network', 'The upload stopped. Check your connection and try again.'));
+    xhr.onload = () => {
+      let data: { code?: string; message?: string; request_id?: string } = {};
+      try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else if (xhr.status === 413) reject(new ApiError(413, 'too_large', data.message || 'That video is too large.'));
+      else reject(new ApiError(xhr.status, data.code || 'error', data.message || `Upload failed (${xhr.status})`, data.request_id));
+    };
+    xhr.send(file);
+  });
+}
+
 export type List<T> = { data: T[]; page: number; per_page: number; total: number };
 
 export type Provenance = {
@@ -96,7 +120,10 @@ export type BuildVideo = {
   url: string;
 };
 
-export type BuildPhoto = { id: string; url: string; width: number; height: number };
+/** A photo or an uploaded video (kind "video") on a build or a post. */
+export type BuildPhoto = { id: string; kind?: 'photo' | 'video'; url: string; width: number; height: number; duration_ms?: number };
+
+export const isVideo = (p: BuildPhoto) => p.kind === 'video';
 
 // Photo URLs from the API's local store (development) are relative to the API.
 export const mediaUrl = (u: string) => (u.startsWith('/') ? `${API_URL}${u}` : u);

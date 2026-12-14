@@ -10,7 +10,7 @@ import BuildPhotos from '@/components/BuildPhotos';
 import BuildVideo from '@/components/BuildVideo';
 import SaveButton from '@/components/SaveButton';
 import { ErrorState, Note, PageHeader, Panel, Skeleton } from '@/components/ui';
-import { api, type Build } from '@/lib/api';
+import { api, isVideo, type Build } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useBuild } from '@/lib/queries';
 
@@ -46,7 +46,7 @@ export default function BuildPage() {
       {b.is_stale && <Note tone="warn"><AlertTriangle className="i tiny" /> Saved on patch {b.patch}, which is no longer current. Item data may have changed.</Note>}
       {dup.error && <ErrorState error={dup.error} />}
       {b.photos.length > 0 && (
-        <Panel title="Photos" className="photos-panel">
+        <Panel title={b.photos.every(isVideo) ? 'Video' : b.photos.some(isVideo) ? 'Photos and video' : 'Photos'} className="photos-panel">
           <div className="pad"><BuildPhotos photos={b.photos} title={b.title} /></div>
         </Panel>
       )}

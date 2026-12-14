@@ -6,7 +6,7 @@ import { Plus, X } from 'lucide-react';
 import { ErrorState, Note, Panel, Skeleton } from '@/components/ui';
 import PhotoPicker, { uploadPhotos, type PendingPhoto } from '@/components/PhotoPicker';
 import { api, type Build, type BuildInput, type BuildPhoto, type BuildSlot } from '@/lib/api';
-import { MAX_PHOTOS } from '@/lib/photos';
+import { MAX_PHOTOS, MAX_VIDEO_SECONDS } from '@/lib/photos';
 import { useCharacters, useGames, useItemCategories, useItems } from '@/lib/queries';
 
 type Pick = { name: string; slot: string; quantity: number | null };
@@ -178,11 +178,11 @@ export default function BuildForm({ initial, initialGame, onDone, onSaved }: {
           <input className="input" type="url" inputMode="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} maxLength={300}
             placeholder="Paste a YouTube, Twitch or Vimeo link" aria-describedby="video-help" />
           <small id="video-help" className="muted" style={{ display: 'block', marginTop: 6, fontSize: 12.5 }}>
-            Show players how to do it. Upload your video to YouTube (unlisted works), Twitch or Vimeo and paste the link. Add ?t=90 to start at 1:30.
+            For longer videos: put it on YouTube (unlisted works), Twitch or Vimeo and paste the link. Add ?t=90 to start at 1:30. A short clip can go in the box below instead.
           </small>
         </label>
         <PhotoPicker kept={keptPhotos} pending={newPhotos} max={MAX_PHOTOS} onKept={setKeptPhotos} onPending={setNewPhotos} note={photoNote} onNote={setPhotoNote}
-          label={`Photos (optional, up to ${MAX_PHOTOS}). Screenshots of your build, base or factory. JPEG, PNG or WebP.`} />
+          label={`Photos and video (optional): up to ${MAX_PHOTOS} screenshots of your build, base or factory (JPEG, PNG or WebP), and one short clip (MP4, MOV or WebM, up to ${MAX_VIDEO_SECONDS} seconds and 30 MB).`} />
         {t ? (
           <div className="stack" style={{ gap: 10 }}>
             <span className="muted" style={{ fontSize: 13 }}>{t.kind}. Pick items for each part; items come from the Item Explorer data.</span>
