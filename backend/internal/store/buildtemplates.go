@@ -1,7 +1,7 @@
 package store
 
 // Build templates say what a "build" is in each game: which groups of items it
-// has (a League item build, a Valorant loadout, a Factorio factory setup...),
+// has (a League item build, a Valorant loadout, a Minecraft material list...),
 // how many items each group holds, which item sections/categories fit, and
 // whether a group records a quantity. The API validates builds against them
 // and the website draws the Build Lab form from them, so a game's build shape
@@ -86,20 +86,20 @@ var buildTemplates = map[string]BuildTemplate{
 			{Key: "gear", Label: "Tools & gear", Max: 12, Categories: []string{"Tools", "Weapons", "Armor", "Animal gear"}, DefaultCategory: "Tools"},
 		},
 	},
-	"factorio": {
-		Kind: "Factory setup", Noun: "setup", DefaultSlot: "machines",
+	"counter-strike-2": {
+		Kind: "Loadout", Noun: "loadout", DefaultSlot: "primary",
 		Slots: []BuildSlot{
-			{Key: "machines", Label: "Machines & logistics", Hint: "How many of each building.", Max: 30, Quantity: QtyCount, Categories: []string{"Production", "Logistics"}, DefaultCategory: "Production"},
-			{Key: "inputs", Label: "Inputs", Hint: "Items per minute going in.", Max: 12, Quantity: QtyPerMin, DefaultCategory: "Intermediate products"},
-			{Key: "outputs", Label: "Outputs", Hint: "Items per minute coming out.", Max: 12, Quantity: QtyPerMin, DefaultCategory: "Intermediate products"},
+			{Key: "primary", Label: "Primary weapon", Max: 1, Sections: []string{"Primary weapons"}, DefaultCategory: "Rifles"},
+			{Key: "pistol", Label: "Pistol", Max: 1, Sections: []string{"Pistols"}, DefaultCategory: "Pistols"},
+			{Key: "grenades", Label: "Grenades", Hint: "Up to 4, in the order you buy them.", Max: 4, Ordered: true, Categories: []string{"Grenades"}},
+			{Key: "gear", Label: "Armor & gear", Max: 3, Categories: []string{"Gear"}},
 		},
 	},
-	"satisfactory": {
-		Kind: "Factory setup", Noun: "setup", DefaultSlot: "outputs",
+	"delta-force": {
+		Kind: "Loadout", Noun: "loadout", Character: "Operator", DefaultSlot: "primary",
 		Slots: []BuildSlot{
-			{Key: "inputs", Label: "Inputs", Hint: "Items per minute going in.", Max: 12, Quantity: QtyPerMin, DefaultCategory: "Ores"},
-			{Key: "outputs", Label: "Outputs", Hint: "Items per minute coming out. Describe the machines in the notes.", Max: 12, Quantity: QtyPerMin, DefaultCategory: "Standard parts"},
-			{Key: "equipment", Label: "Equipment", Max: 6, Categories: []string{"Equipment"}},
+			{Key: "primary", Label: "Primary weapon", Max: 1, Sections: []string{"Primary weapons"}, DefaultCategory: "Assault rifles"},
+			{Key: "secondary", Label: "Sidearm", Max: 1, Sections: []string{"Secondary weapons"}, DefaultCategory: "Pistols"},
 		},
 	},
 }

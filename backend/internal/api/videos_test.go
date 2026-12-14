@@ -47,7 +47,7 @@ func (e *env) uploadVideo(path, tok, ctype string, data []byte) (int, map[string
 func TestUploadedVideos(t *testing.T) {
 	e := setup(t)
 	alice, bob := e.token("Alice"), e.token("Bob")
-	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "factorio", "title": "Main bus"})
+	code, body := e.do("POST", "/builds", alice, map[string]any{"game": "counter-strike-2", "title": "Main bus"})
 	expect(t, code, 201, body)
 	id := body["id"].(string)
 	path := "/builds/" + id + "/videos?width=1920&height=1080"
@@ -93,7 +93,7 @@ func TestUploadedVideos(t *testing.T) {
 	expect(t, code, 201, body)
 
 	// WebM: the length comes from the browser.
-	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "factorio", "title": "Second"})
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "counter-strike-2", "title": "Second"})
 	expect(t, code, 201, body)
 	id2 := body["id"].(string)
 	webm := append([]byte{0x1A, 0x45, 0xDF, 0xA3}, make([]byte, 64)...)
@@ -126,7 +126,7 @@ func TestUploadedVideos(t *testing.T) {
 
 	// Five videos per account: two builds have one, three more fill it up.
 	for i := 0; i < 4; i++ {
-		code, body = e.do("POST", "/builds", alice, map[string]any{"game": "factorio", "title": "More"})
+		code, body = e.do("POST", "/builds", alice, map[string]any{"game": "counter-strike-2", "title": "More"})
 		expect(t, code, 201, body)
 		code, body = e.uploadVideo("/builds/"+body["id"].(string)+"/videos", alice, "video/mp4", testMP4(3))
 		if i < 3 {
