@@ -182,9 +182,12 @@
 
 /* Shared shell (every page except Ask AI): same sidebar, but the page scrolls the window. */
 .cx.cx-shell { position: relative; inset: auto; z-index: auto; min-height: 100vh; align-items: start; }
+/* Night-sky art behind every shell page (Kat's Dec 2026 background), dimmed so cards and text stay readable. */
+.cx.cx-shell { background: linear-gradient(180deg, rgba(8, 19, 34, .62), rgba(8, 19, 34, .82)), #081322 url(/img/brand/bg-night.webp) 62% center / cover fixed no-repeat; }
+.cx-shell .cx-side { background: rgba(11, 23, 40, .86); backdrop-filter: blur(10px); }
 .cx-shell .cx-side { position: sticky; top: 0; height: 100vh; }
 .cx-shell .cx-main { min-height: 100vh; }
-.cx-shell .cx-head { position: sticky; top: 0; z-index: 40; background: rgba(8, 19, 34, .94); backdrop-filter: blur(8px); }
+.cx-shell .cx-head { position: sticky; top: 0; z-index: 40; background: rgba(8, 19, 34, .78); backdrop-filter: blur(8px); }
 .cx-shell #main { flex: 1; }
 .cx-shell > .cx-main > footer.legal { margin: 0 28px 24px 22px; }
 .cx-shell .cx-nav a.on, .cx-foot-link.on { background: var(--c-surface2); color: var(--c-text); }

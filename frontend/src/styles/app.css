@@ -135,7 +135,7 @@ body {
 /* ===== Brand refresh (Dec 2026): Kat's logo + hero art ===== */
 img.brandmark { display: block; object-fit: contain; filter: drop-shadow(0 0 10px rgba(63, 210, 255, .45)); }
 .home-hero.hero2 { height: auto; min-height: 560px; display: flex; flex-direction: column; justify-content: space-between;
-  background: url(/img/brand/hero-bg.jpg) center 40% / cover no-repeat; border: 1px solid var(--line); border-radius: 18px; margin: 0 0 22px; padding-bottom: 26px; }
+  background: #050b1d url(/img/brand/bg-night.webp) 62% 40% / cover no-repeat; border: 1px solid var(--line); border-radius: 18px; margin: 0 0 22px; padding-bottom: 26px; }
 .home-hero.hero2::after { background: linear-gradient(90deg, rgba(4, 10, 26, .92) 0%, rgba(4, 10, 26, .55) 38%, rgba(4, 10, 26, 0) 62%), linear-gradient(0deg, rgba(4, 10, 26, .85) 0%, transparent 38%); }
 .hero2 .txt { padding: 56px 56px 20px; }
 .hero2 h1 { font-size: 46px; line-height: 1.08; letter-spacing: -.5px; }
@@ -159,7 +159,7 @@ img.brandmark { display: block; object-fit: contain; filter: drop-shadow(0 0 10p
 @media (max-width: 640px) { .feature-cards { grid-template-columns: 1fr; padding: 0 16px; } .hero2 .txt { padding: 32px 20px 16px; } .hero2 h1, .hero2 h1 big { font-size: 34px; } }
 
 /* ===== Sign-in page, Dec 2026 layout (logo left, card centre, art strip right) ===== */
-.auth-body { min-height: 100vh; background: #050b1d url(/img/brand/hero-bg.jpg) center / cover fixed no-repeat; overflow-x: hidden; }
+.auth-body { min-height: 100vh; background: #050b1d url(/img/brand/bg-night.webp) 62% center / cover fixed no-repeat; overflow-x: hidden; }
 .auth-body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at 45% 50%, rgba(4, 10, 28, .55), rgba(3, 8, 22, .9) 75%); pointer-events: none; }
 .auth { position: relative; min-height: 100vh; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(380px, 500px) minmax(260px, .95fr); align-items: center; gap: 48px; padding: 40px 0 40px 6vw; }
 .auth-intro { text-align: left; }
