@@ -28,3 +28,43 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
     return file;
   }
 }
+
+// Uploaded videos. Storage on the free plan is small, so videos are short;
+// the API checks the same limits (backend media/video.go, store/videos.go).
+export const MAX_VIDEOS = 1;
+export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+export const MAX_VIDEO_SECONDS = 60;
+export const VIDEO_TYPES = 'video/mp4,video/webm,video/quicktime';
+export const MEDIA_TYPES = `${PHOTO_TYPES},${VIDEO_TYPES}`;
+
+export type VideoInfo = { width: number; height: number; durationMs: number };
+
+/**
+ * Reads a video's size and length in the browser. Fails when this browser
+ * can't play the file (for example HEVC .mov from an iPhone on Windows),
+ * since most viewers wouldn't be able to either.
+ */
+export function readVideo(file: File): Promise<VideoInfo> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.muted = true;
+    const done = () => { URL.revokeObjectURL(url); v.removeAttribute('src'); v.load(); };
+    const timer = setTimeout(() => { done(); reject(new Error('unreadable')); }, 15000);
+    v.onloadedmetadata = () => {
+      clearTimeout(timer);
+      const info = { width: v.videoWidth, height: v.videoHeight, durationMs: Math.round(v.duration * 1000) };
+      done();
+      if (!info.width || !info.height || !Number.isFinite(info.durationMs)) reject(new Error('unreadable'));
+      else resolve(info);
+    };
+    v.onerror = () => { clearTimeout(timer); done(); reject(new Error('unreadable')); };
+    v.src = url;
+  });
+}
+
+export const formatDuration = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};

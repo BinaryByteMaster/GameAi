@@ -248,7 +248,12 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 .photo-picker figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-picker figure.pending { border-style: dashed; border-color: var(--cyan2); }
 .photo-picker figure button { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: rgba(3, 11, 24, .85); color: #fff; }
+.photo-picker figure video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+.vid-tag { position: absolute; left: 5px; bottom: 5px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px; background: rgba(3, 11, 24, .85); color: #fff; font-size: 11.5px; }
+.bvideo-up { margin-bottom: 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line2); background: #000; }
+.bvideo-up video { width: 100%; height: 100%; display: block; object-fit: contain; }
 .photo-add { display: grid; place-content: center; justify-items: center; gap: 4px; cursor: pointer; color: var(--mute); font-size: 12.5px; border-style: dashed; }
+.photo-add small { font-size: 11.5px; opacity: .8; margin-top: -3px; }
 .photo-add:hover, .photo-add:focus-within { border-color: var(--cyan); color: var(--text); }
 .bphotos { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .bphotos.n1 { grid-template-columns: minmax(0, 1fr); max-width: 860px; }

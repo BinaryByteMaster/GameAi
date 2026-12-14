@@ -6,7 +6,7 @@ import { Globe, X } from 'lucide-react';
 import PhotoPicker, { uploadPhotos, type PendingPhoto } from '@/components/PhotoPicker';
 import { ErrorState } from '@/components/ui';
 import { api, POST_KINDS, type BuildPhoto, type Post, type PostInput, type PostKind } from '@/lib/api';
-import { MAX_POST_PHOTOS } from '@/lib/photos';
+import { MAX_POST_PHOTOS, MAX_VIDEO_SECONDS } from '@/lib/photos';
 import { useGames, useMyBuilds } from '@/lib/queries';
 
 const PLACEHOLDER: Record<PostKind, string> = {
@@ -132,7 +132,7 @@ export default function PostComposer({ initial, preset, onClose, onSaved }: {
             <p className="pc-hint"><Globe className="i tiny" /> Sharing makes this build public, so players can open and copy it.</p>
           )}
           <PhotoPicker kept={kept} pending={pending} max={MAX_POST_PHOTOS} onKept={setKept} onPending={setPending} note={note} onNote={setNote}
-            label={`Images (optional, up to ${MAX_POST_PHOTOS}). Screenshots, maps, results. JPEG, PNG or WebP.`} />
+            label={`Images and video (optional): up to ${MAX_POST_PHOTOS} screenshots, maps or results (JPEG, PNG or WebP), and one short clip (MP4, MOV or WebM, up to ${MAX_VIDEO_SECONDS} seconds and 30 MB).`} />
           {save.error && <ErrorState error={save.error} />}
           <div className="page-actions" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>

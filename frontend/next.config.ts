@@ -13,6 +13,8 @@ const csp = [
   `img-src 'self' data: blob: https://i.ytimg.com ${api} ${supabase}`.trim(),
   // Build how-to videos play in the host's own player (components/BuildVideo.tsx).
   "frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://clips.twitch.tv https://player.vimeo.com",
+  // Uploaded build/post videos (Supabase Storage, or the API in development); blob: previews before upload.
+  `media-src 'self' blob: ${api} ${supabase}`.trim(),
   "font-src 'self'",
   `connect-src 'self' ${api} ${supabase} ${supabase.replace(/^http/, "ws")}`.trim(),
   "frame-ancestors 'none'",
