@@ -92,31 +92,45 @@ VALORANT = [
     ("Armor & shields", "Armor & shields", "Light Armor=400; Regen Shield=650; Heavy Armor=1000", VALORANT_SHIELDS_URL),
 ]
 
-FACTORIO_URL = "https://wiki.factorio.com/Materials_and_recipes"
-FACTORIO = [
-    ("Logistics", "Wooden chest, Iron chest, Steel chest, Storage tank, Transport belt, Fast transport belt, Express transport belt, Turbo transport belt, Underground belt, Fast underground belt, Express underground belt, Turbo underground belt, Splitter, Fast splitter, Express splitter, Turbo splitter, Burner inserter, Inserter, Long-handed inserter, Fast inserter, Bulk inserter, Stack inserter, Small electric pole, Medium electric pole, Big electric pole, Substation, Pipe, Pipe to ground, Pump, Rail, Rail ramp, Rail support, Train stop, Rail signal, Rail chain signal, Locomotive, Cargo wagon, Fluid wagon, Artillery wagon, Car, Tank, Spidertron, Spidertron remote, Logistic robot, Construction robot, Active provider chest, Passive provider chest, Storage chest, Buffer chest, Requester chest, Roboport, Lamp, Red wire, Green wire, Arithmetic combinator, Decider combinator, Selector combinator, Constant combinator, Power switch, Programmable speaker, Display panel, Stone brick, Concrete, Hazard concrete, Refined concrete, Refined hazard concrete, Landfill, Artificial yumako soil, Overgrowth yumako soil, Artificial jellynut soil, Overgrowth jellynut soil, Ice platform, Foundation, Cliff explosives"),
-    ("Production", "Repair pack, Blueprint, Deconstruction planner, Upgrade planner, Blueprint book, Boiler, Steam engine, Solar panel, Accumulator, Nuclear reactor, Heat pipe, Heat exchanger, Steam turbine, Fusion reactor, Fusion generator, Burner mining drill, Electric mining drill, Big mining drill, Offshore pump, Pumpjack, Stone furnace, Steel furnace, Electric furnace, Foundry, Recycler, Agricultural tower, Biochamber, Captive biter spawner, Assembling machine 1, Assembling machine 2, Assembling machine 3, Oil refinery, Chemical plant, Centrifuge, Electromagnetic plant, Cryogenic plant, Lab, Biolab, Lightning rod, Lightning collector, Heating tower, Beacon, Speed module, Speed module 2, Speed module 3, Efficiency module, Efficiency module 2, Efficiency module 3, Productivity module, Productivity module 2, Productivity module 3, Quality module, Quality module 2, Quality module 3"),
-    ("Intermediate products", "Wood, Coal, Stone, Iron ore, Copper ore, Uranium ore, Raw fish, Ice, Iron plate, Copper plate, Steel plate, Solid fuel, Plastic bar, Sulfur, Battery, Explosives, Carbon, Water barrel, Crude oil barrel, Petroleum gas barrel, Light oil barrel, Heavy oil barrel, Lubricant barrel, Sulfuric acid barrel, Fluoroketone (hot) barrel, Fluoroketone (cold) barrel, Iron gear wheel, Iron stick, Copper cable, Barrel, Electronic circuit, Advanced circuit, Processing unit, Engine unit, Electric engine unit, Flying robot frame, Low density structure, Rocket fuel, Uranium-235, Uranium-238, Uranium fuel cell, Depleted uranium fuel cell, Nuclear fuel, Calcite, Tungsten ore, Tungsten carbide, Tungsten plate, Scrap, Holmium ore, Holmium plate, Superconductor, Supercapacitor, Yumako seed, Jellynut seed, Yumako, Jellynut, Iron bacteria, Copper bacteria, Spoilage, Nutrients, Bioflux, Yumako mash, Jelly, Carbon fiber, Biter egg, Pentapod egg, Tree seed, Lithium, Lithium plate, Quantum processor, Fusion power cell, Automation science pack, Logistic science pack, Military science pack, Chemical science pack, Production science pack, Utility science pack, Space science pack, Metallurgic science pack, Electromagnetic science pack, Agricultural science pack, Cryogenic science pack, Promethium science pack"),
-    ("Space", "Rocket silo, Rocket part, Cargo landing pad, Cargo bay, Space platform foundation, Space platform hub, Asteroid collector, Crusher, Thruster, Satellite, Space platform starter pack, Metallic asteroid chunk, Carbonic asteroid chunk, Oxide asteroid chunk, Promethium asteroid chunk"),
-    ("Combat", "Pistol, Submachine gun, Railgun, Tesla gun, Shotgun, Combat shotgun, Rocket launcher, Flamethrower, Firearm magazine, Piercing rounds magazine, Uranium rounds magazine, Shotgun shells, Piercing shotgun shells, Cannon shell, Explosive cannon shell, Uranium cannon shell, Explosive uranium cannon shell, Artillery shell, Rocket, Explosive rocket, Atomic bomb, Capture bot rocket, Flamethrower ammo, Railgun ammo, Tesla ammo, Grenade, Cluster grenade, Poison capsule, Slowdown capsule, Defender capsule, Distractor capsule, Destroyer capsule, Light armor, Heavy armor, Modular armor, Power armor, Power armor MK2, Mech armor, Portable solar panel, Portable fission reactor, Portable fusion reactor, Personal battery, Personal battery MK2, Personal battery MK3, Belt immunity equipment, Exoskeleton, Personal roboport, Personal roboport MK2, Nightvision, Toolbelt equipment, Energy shield, Energy shield MK2, Personal laser defense, Discharge defense, Discharge defense remote, Wall, Gate, Radar, Land mine, Gun turret, Laser turret, Flamethrower turret, Artillery turret, Artillery targeting remote, Rocket turret, Tesla turret, Railgun turret"),
+# Counter-Strike 2: name=price (in-game dollars)=sides that can buy it (T, CT or both).
+CS2_URL = "https://guildorder.com/games/csgo/wiki/weapon-categories"
+CS2 = [
+    ("Primary weapons", "Rifles", "Galil AR=1800=T; AK-47=2700=T; SG 553=3000=T; FAMAS=2050=CT; M4A4=3100=CT; M4A1-S=2900=CT; AUG=3300=CT"),
+    ("Primary weapons", "SMGs", "MAC-10=1050=T; MP9=1250=CT; MP7=1500=T,CT; MP5-SD=1500=T,CT; UMP-45=1200=T,CT; PP-Bizon=1400=T,CT; P90=2350=T,CT"),
+    ("Primary weapons", "Shotguns", "Nova=1050=T,CT; XM1014=2000=T,CT; Sawed-Off=1100=T; MAG-7=1300=CT"),
+    ("Primary weapons", "Machine guns", "Negev=1700=T,CT; M249=5200=T,CT"),
+    ("Primary weapons", "Sniper rifles", "SSG 08=1700=T,CT; AWP=4750=T,CT; G3SG1=5000=T; SCAR-20=5000=CT"),
+    ("Pistols", "Pistols", "Glock-18=200=T; USP-S=200=CT; P2000=200=CT; Dual Berettas=300=T,CT; P250=300=T,CT; Tec-9=500=T; Five-SeveN=500=CT; CZ75-Auto=500=T,CT; Desert Eagle=700=T,CT; R8 Revolver=600=T,CT"),
+    ("Equipment", "Grenades", "Flashbang=200=T,CT; Smoke Grenade=300=T,CT; HE Grenade=300=T,CT; Molotov=400=T; Incendiary Grenade=500=CT; Decoy Grenade=50=T,CT"),
+    ("Equipment", "Gear", "Kevlar Vest=650=T,CT; Kevlar + Helmet=1000=T,CT; Zeus x27=200=T,CT; Defuse Kit=400=CT"),
 ]
 
-SATISFACTORY_URL = "https://satisfactory.wiki.gg/wiki/Category:Items"
-SATISFACTORY = [
-    ("Ores", "Bauxite, Caterium Ore, Coal, Copper Ore, Iron Ore, Limestone, Raw Quartz, SAM, Sulfur, Uranium"),
-    ("Ingots", "Aluminum Ingot, Caterium Ingot, Copper Ingot, Ficsite Ingot, Iron Ingot, Steel Ingot"),
-    ("Minerals & materials", "Aluminum Scrap, Black Powder, Cable, Concrete, Copper Powder, Dark Matter Crystal, Diamonds, Plastic, Polymer Resin, Quartz Crystal, Quickwire, Rubber, Silica, Smokeless Powder, Time Crystal, Wire"),
-    ("Standard parts", "Alclad Aluminum Sheet, Aluminum Casing, Copper Sheet, Encased Industrial Beam, Ficsite Trigon, Fused Modular Frame, Heavy Modular Frame, Iron Plate, Iron Rod, Modular Frame, Reinforced Iron Plate, Screws, Steel Beam, Steel Pipe"),
-    ("Industrial parts", "Cooling System, Heat Sink, Motor, Pressure Conversion Cube, Rotor, Stator, Turbo Motor"),
-    ("Electronics", "AI Limiter, Circuit Board, Computer, Crystal Oscillator, High-Speed Connector, Neural-Quantum Processor, Radio Control Unit, SAM Fluctuator, Supercomputer, Superposition Oscillator"),
-    ("Project Assembly parts", "Adaptive Control Unit, AI Expansion Server, Assembly Director System, Automated Wiring, Ballistic Warp Drive, Biochemical Sculptor, Magnetic Field Generator, Modular Engine, Nuclear Pasta, Smart Plating, Thermal Propulsion Rocket, Versatile Framework"),
-    ("Fuels", "Battery, Compacted Coal, Packaged Fuel, Packaged Heavy Oil Residue, Packaged Ionized Fuel, Packaged Liquid Biofuel, Packaged Oil, Packaged Rocket Fuel, Packaged Turbofuel, Petroleum Coke"),
-    ("Packaged fluids & containers", "Empty Canister, Empty Fluid Tank, Packaged Alumina Solution, Packaged Nitric Acid, Packaged Nitrogen Gas, Packaged Sulfuric Acid, Packaged Water"),
-    ("Nuclear", "Electromagnetic Control Rod, Encased Plutonium Cell, Encased Uranium Cell, Ficsonium, Ficsonium Fuel Rod, Non-Fissile Uranium, Plutonium Fuel Rod, Plutonium Pellet, Plutonium Waste, Uranium Fuel Rod, Uranium Waste"),
-    ("Biomass", "Alien DNA Capsule, Alien Protein, Alien Remains, Biomass, Fabric, Flower Petals, Leaves, Mycelia, Solid Biofuel, Vines, Wood"),
-    ("Alien & special", "Alien Power Matrix, FICSIT Coupon, Hard Drive, Mercer Sphere, Power Shard, Power Slug, Reanimated SAM, Singularity Cell, Somersloop"),
-    ("Equipment", "Beacon, Blade Runners, Boom Box, Chainsaw, Gas Mask, Hazmat Suit, Hoverpack, Jetpack, Nobelisk Detonator, Object Scanner, Parachute, Rebar Gun, Rifle, Xeno-Basher, Xeno-Zapper, Zipline"),
-    ("Consumables", "Bacon Agaric, Beryl Nut, Medicinal Inhaler, Paleberry"),
+# Delta Force: weapon names as the game shows them.
+DELTA_FORCE_URL = "https://charlieintel.com/games/delta-force-hawk-ops-weapons-335138"
+DELTA_FORCE = [
+    ("Primary weapons", "Assault rifles", "CAR-15, M16A4, AKS-74, AS VAL, PTR-32, AK-12, AKM, M4A1, QBZ95-1, K416, SG 552, SR-3M Compact, AUG"),
+    ("Primary weapons", "Battle rifles", "G3, SCAR-H, M7, ASh-12"),
+    ("Primary weapons", "SMGs", "Uzi, MP5, Vityaz, Bizon, Vector, SMG-45, P90"),
+    ("Primary weapons", "Shotguns", "M870, M1014, S12K"),
+    ("Primary weapons", "LMGs", "M249, PKM Universal"),
+    ("Primary weapons", "Marksman rifles", "Mini-14, M14, SR-25, VSS, SKS, SVD"),
+    ("Primary weapons", "Sniper rifles", "R93, SV-98, M700, AWM"),
+    ("Secondary weapons", "Pistols", "G17, QSZ-92G, G18, 93R, Desert Eagle, Revolver"),
+]
+# Delta Force operators: (name, class, gadgets...). Trait marked with "trait:".
+DELTA_FORCE_OPERATORS_URL = "https://www.sportskeeda.com/esports/all-operators-delta-force-hawk-ops"
+DELTA_FORCE_OPERATORS = [
+    ("D-Wolf", "Assault", "Motorized Exoskeleton", "Triple Blaster", "Smoke Grenade", "trait:Tactical Slide"),
+    ("Vyron", "Assault", "Air Shell Launcher", "Dynamic Propulsion", "E-Bomb"),
+    ("Nox", "Assault", "Whirlwind Disc", "Flashbang", "Silent Assassin"),
+    ("Tempest", "Assault", "Combat Roll", "Drill Charge", "Emergency Evasion Device"),
+    ("Stinger", "Support", "Therapeutic Pistol", "Smokescreen", "Hive-Tech Smoke Grenade", "trait:Quick Rescue"),
+    ("Toxik", "Support", "Adreno Boost", "Blinding Gas", "Dragonfly Swarm System"),
+    ("Shepherd", "Engineer", "Sonic Paralysis UAV", "Sonic Traps", "Frag Grenade", "trait:Buffer Defense"),
+    ("Uluru", "Engineer", "Quickset Cover", "Incendiary Grenade", "Loitering Munition"),
+    ("Sineva", "Engineer", "Grapple Gun", "Razorwire Grenade", "EOD Set"),
+    ("Luna", "Recon", "Recon Arrow", "Volt Arrow", "Frag Grenade", "trait:Hunter's Mark"),
+    ("Hackclaw", "Recon", "Flash Drone", "Data Knife", "Signal Decoder"),
 ]
 
 COD_URL = "https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class"

@@ -182,7 +182,7 @@ export default function BuildForm({ initial, initialGame, onDone, onSaved }: {
           </small>
         </label>
         <PhotoPicker kept={keptPhotos} pending={newPhotos} max={MAX_PHOTOS} onKept={setKeptPhotos} onPending={setNewPhotos} note={photoNote} onNote={setPhotoNote}
-          label={`Photos and video (optional): up to ${MAX_PHOTOS} screenshots of your build, base or factory (JPEG, PNG or WebP), and one short clip (MP4, MOV or WebM, up to ${MAX_VIDEO_SECONDS} seconds and 30 MB).`} />
+          label={`Photos and video (optional): up to ${MAX_PHOTOS} screenshots of your build, base or loadout (JPEG, PNG or WebP), and one short clip (MP4, MOV or WebM, up to ${MAX_VIDEO_SECONDS} seconds and 30 MB).`} />
         {t ? (
           <div className="stack" style={{ gap: 10 }}>
             <span className="muted" style={{ fontSize: 13 }}>{t.kind}. Pick items for each part; items come from the Item Explorer data.</span>

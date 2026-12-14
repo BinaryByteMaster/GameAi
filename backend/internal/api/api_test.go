@@ -123,6 +123,21 @@ func TestHealthAndGames(t *testing.T) {
 	if len(data) < 2 || data[0].(map[string]any)["slug"] != "league-of-legends" {
 		t.Fatalf("League of Legends should be listed first: %v", data)
 	}
+	// Factorio and Satisfactory were swapped for Counter-Strike 2 and Delta Force.
+	for _, gone := range []string{"factorio", "satisfactory"} {
+		code, body = e.do("GET", "/games/"+gone, "", nil)
+		expect(t, code, 404, body)
+	}
+	code, body = e.do("GET", "/games/counter-strike-2/items?category=Rifles&q=ak", "", nil)
+	expect(t, code, 200, body)
+	if body["total"].(float64) != 1 {
+		t.Fatalf("want the AK-47: %v", body)
+	}
+	code, body = e.do("GET", "/games/delta-force/characters?per_page=50", "", nil)
+	expect(t, code, 200, body)
+	if body["total"].(float64) != 11 {
+		t.Fatalf("want 11 Delta Force operators: %v", body)
+	}
 
 	code, body = e.do("GET", "/games/league-of-legends/items?q=infinity", "", nil)
 	expect(t, code, 200, body)
@@ -637,8 +652,8 @@ func TestBuildsForEveryGame(t *testing.T) {
 		{"call-of-duty", []any{slot("primary", "Axion"), slot("secondary", "Krait P68"), slot("lethal", "C4")}},
 		{"dota-2", []any{slot("core", "Blades of Attack"), slot("neutral", "Arcane Ring")}},
 		{"minecraft", []any{qty("materials", "Block of Bamboo", 64), slot("gear", "Axe")}},
-		{"factorio", []any{qty("machines", "Accumulator", 12), qty("outputs", "Advanced circuit", 7.5)}},
-		{"satisfactory", []any{qty("inputs", "Bauxite", 120), qty("outputs", "Aluminum Casing", 60), slot("equipment", "Blade Runners")}},
+		{"counter-strike-2", []any{slot("pistol", "Desert Eagle"), slot("primary", "AK-47"), slot("grenades", "Flashbang"), slot("grenades", "Smoke Grenade"), slot("gear", "Kevlar + Helmet")}},
+		{"delta-force", []any{slot("secondary", "G17"), slot("primary", "M4A1")}},
 		{"league-of-legends", []any{"Infinity Edge", slot("starter", "Cull")}},
 	}
 	for _, c := range ok {
@@ -661,7 +676,7 @@ func TestBuildsForEveryGame(t *testing.T) {
 				t.Fatalf("%s: items not grouped by slot: %v", c.game, items)
 			}
 		}
-		if c.game == "factorio" && items[1].(map[string]any)["quantity"] != 7.5 {
+		if c.game == "minecraft" && items[0].(map[string]any)["quantity"] != 64.0 {
 			t.Fatalf("quantity not kept: %v", items)
 		}
 		if c.game == "league-of-legends" && (items[0].(map[string]any)["slot"] != "starter" || items[1].(map[string]any)["slot"] != "core") {
@@ -677,8 +692,11 @@ func TestBuildsForEveryGame(t *testing.T) {
 		{"valorant", []any{slot("primary", "Guardian"), slot("primary", "Bulldog")}}, // one primary only
 		{"valorant", []any{qty("primary", "Guardian", 2)}},                           // no quantity here
 		{"minecraft", []any{qty("materials", "Block of Bamboo", 1.5)}},               // counts are whole
-		{"factorio", []any{slot("reactors", "Accumulator")}},                         // unknown slot
-		{"satisfactory", []any{qty("inputs", "Bauxite", -1)}},
+		{"delta-force", []any{slot("reactors", "M4A1")}},                             // unknown slot
+		{"minecraft", []any{qty("materials", "Block of Bamboo", -1)}},
+		{"counter-strike-2", []any{slot("pistol", "AWP")}}, // a sniper is not a pistol
+		{"counter-strike-2", []any{slot("grenades", "Flashbang"), slot("grenades", "Flashbang"), slot("grenades", "Decoy Grenade"),
+			slot("grenades", "HE Grenade"), slot("grenades", "Molotov")}}, // 4 grenades at most
 		{"league-of-legends", []any{slot("starter", "Infinity Edge")}},
 	}
 	for _, c := range bad {
@@ -687,28 +705,28 @@ func TestBuildsForEveryGame(t *testing.T) {
 	}
 
 	// Public builds of every game show up in the hub's per-game feed, and a copy keeps slots and quantities.
-	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "factorio", "title": "Green circuits", "items": []any{qty("machines", "Accumulator", 3)}})
+	code, body = e.do("POST", "/builds", alice, map[string]any{"game": "minecraft", "title": "Bamboo hut", "items": []any{qty("materials", "Block of Bamboo", 3)}})
 	expect(t, code, 201, body)
 	id := body["id"].(string)
 	code, body = e.do("POST", "/builds/"+id+"/publish", alice, map[string]any{"public": true})
 	expect(t, code, 200, body)
-	code, body = e.do("GET", "/builds?game=factorio", "", nil)
+	code, body = e.do("GET", "/builds?game=minecraft", "", nil)
 	expect(t, code, 200, body)
 	if body["total"].(float64) != 1 {
-		t.Fatalf("want 1 public factorio build: %v", body)
+		t.Fatalf("want 1 public minecraft build: %v", body)
 	}
 	code, body = e.do("POST", "/builds/"+id+"/duplicate", e.token("Bob"), nil)
 	expect(t, code, 201, body)
 	it := body["items"].([]any)[0].(map[string]any)
-	if it["slot"] != "machines" || it["quantity"] != 3.0 {
+	if it["slot"] != "materials" || it["quantity"] != 3.0 {
 		t.Fatalf("copy lost slot or quantity: %v", it)
 	}
 
 	// Editing only the notes keeps items; editing assumptions re-saves them as a new version.
-	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"assumptions": map[string]any{"belts": "yellow"}})
+	code, body = e.do("PATCH", "/builds/"+id, alice, map[string]any{"assumptions": map[string]any{"biome": "jungle"}})
 	expect(t, code, 200, body)
 	it = body["items"].([]any)[0].(map[string]any)
-	if body["version"].(float64) != 2 || it["slot"] != "machines" || it["quantity"] != 3.0 {
+	if body["version"].(float64) != 2 || it["slot"] != "materials" || it["quantity"] != 3.0 {
 		t.Fatalf("new version lost items: %v", body)
 	}
 

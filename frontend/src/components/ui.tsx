@@ -125,9 +125,9 @@ export function Pager({ page, perPage, total, onPage }: { page: number; perPage:
   );
 }
 
-const HUES: Record<string, number> = { 'league-of-legends': 268, minecraft: 120, valorant: 352, 'dota-2': 8, factorio: 32, satisfactory: 200, 'call-of-duty': 90 };
+const HUES: Record<string, number> = { 'league-of-legends': 268, minecraft: 120, valorant: 352, 'dota-2': 8, 'counter-strike-2': 38, 'delta-force': 150, 'call-of-duty': 90 };
 const PREVIEW: Record<string, string> = {
-  'league-of-legends': 'lol', minecraft: 'minecraft', valorant: 'valorant', 'dota-2': 'dota2', factorio: 'factorio', satisfactory: 'satisfactory', 'call-of-duty': 'cod',
+  'league-of-legends': 'lol', minecraft: 'minecraft', valorant: 'valorant', 'dota-2': 'dota2', 'counter-strike-2': 'cs2', 'delta-force': 'deltaforce', 'call-of-duty': 'cod',
 };
 
 export function GameBadge({ slug, name, size = 32 }: { slug: string; name: string; size?: number }) {
