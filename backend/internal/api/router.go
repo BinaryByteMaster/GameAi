@@ -24,7 +24,7 @@ type Server struct {
 	Store *store.Store
 	Auth  *auth.Verifier
 	AI    ai.Provider
-	// Media stores build photos; nil turns photo uploads off.
+	// Media stores build and post photos and videos; nil turns uploads off.
 	Media    media.Store
 	Log      *slog.Logger
 	chatSlot chan struct{} // bounds concurrent AI streams
@@ -39,6 +39,8 @@ func (s *Server) Router() *gin.Engine {
 	r.Use(gin.Recovery(), httpx.RequestID(s.Log), httpx.SecurityHeaders(), httpx.CORS(s.Cfg.CORSOrigins), httpx.BodyLimit(s.Cfg.BodyLimit, map[string]int64{
 		"/api/v1/builds/:id/photos": media.MaxUploadBytes + 64<<10, // the photo plus multipart overhead
 		"/api/v1/posts/:id/photos":  media.MaxUploadBytes + 64<<10,
+		"/api/v1/builds/:id/videos": media.MaxVideoBytes,
+		"/api/v1/posts/:id/videos":  media.MaxVideoBytes,
 	}))
 	r.NoRoute(func(c *gin.Context) { httpx.NotFound(c) })
 
@@ -85,13 +87,15 @@ func (s *Server) Router() *gin.Engine {
 	me.POST("/builds/:id/publish", s.publishBuild)
 	me.POST("/builds/:id/duplicate", s.duplicateBuild)
 	me.POST("/builds/:id/photos", s.uploadPhoto)
-	me.DELETE("/builds/:id/photos/:photo", s.deletePhoto)
+	me.DELETE("/builds/:id/photos/:photo", s.deletePhoto) // photos and videos
+	me.POST("/builds/:id/videos", s.uploadVideo)
 	me.GET("/me/posts", s.myPosts)
 	me.POST("/posts", s.createPost)
 	me.PATCH("/posts/:id", s.updatePost)
 	me.DELETE("/posts/:id", s.deletePost)
 	me.POST("/posts/:id/photos", s.uploadPostPhoto)
-	me.DELETE("/posts/:id/photos/:photo", s.deletePostPhoto)
+	me.DELETE("/posts/:id/photos/:photo", s.deletePostPhoto) // photos and videos
+	me.POST("/posts/:id/videos", s.uploadPostVideo)
 	me.PUT("/posts/:id/like", s.likePost)
 	me.DELETE("/posts/:id/like", s.unlikePost)
 	me.POST("/posts/:id/comments", s.addComment)

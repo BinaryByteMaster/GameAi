@@ -125,7 +125,7 @@ func (s *Server) deleteMedia(c *gin.Context, paths []string) {
 	}
 }
 
-// serveLocalMedia serves photos stored in the local folder (development).
+// serveLocalMedia serves photos and videos stored in the local folder (development).
 func (s *Server) serveLocalMedia(l media.Local) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		file := l.File(strings.TrimPrefix(c.Param("path"), "/"))
@@ -135,7 +135,7 @@ func (s *Server) serveLocalMedia(l media.Local) gin.HandlerFunc {
 		}
 		c.Header("Cross-Origin-Resource-Policy", "cross-origin")
 		c.Header("Cache-Control", "public, max-age=86400")
-		c.Header("Content-Type", "image/jpeg")
-		c.File(file)
+		c.Header("Content-Type", media.ContentType(c.Param("path")))
+		c.File(file) // answers Range requests, so videos can seek
 	}
 }

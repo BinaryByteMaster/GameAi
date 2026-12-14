@@ -608,8 +608,8 @@ func (s *Store) DuplicateBuild(ctx context.Context, id, owner uuid.UUID) (uuid.U
 		return uuid.Nil, err
 	}
 	// The copy shares the photo files (deleted only when no build uses them).
-	if _, err := tx.Exec(ctx, `INSERT INTO build_photos (build_id, position, object_path, width, height, bytes)
-	  SELECT $2, position, object_path, width, height, bytes FROM build_photos WHERE build_id = $1`, id, newID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO build_photos (build_id, position, kind, object_path, width, height, bytes, duration_ms)
+	  SELECT $2, position, kind, object_path, width, height, bytes, duration_ms FROM build_photos WHERE build_id = $1`, id, newID); err != nil {
 		return uuid.Nil, err
 	}
 	return newID, tx.Commit(ctx)

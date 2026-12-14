@@ -128,7 +128,7 @@ func (s *Store) scanPosts(ctx context.Context, rows pgx.Rows, viewer uuid.UUID) 
 		ids[i] = out[i].ID
 		idx[out[i].ID] = i
 	}
-	prows, err := s.DB.Query(ctx, `SELECT post_id, id, object_path, width, height FROM post_photos
+	prows, err := s.DB.Query(ctx, `SELECT post_id, id, kind, object_path, width, height, duration_ms FROM post_photos
 	  WHERE post_id = ANY($1) ORDER BY post_id, position`, ids)
 	if err != nil {
 		return nil, err
@@ -138,7 +138,7 @@ func (s *Store) scanPosts(ctx context.Context, rows pgx.Rows, viewer uuid.UUID) 
 		var pid uuid.UUID
 		var ph BuildPhoto
 		var path string
-		if err := prows.Scan(&pid, &ph.ID, &path, &ph.Width, &ph.Height); err != nil {
+		if err := prows.Scan(&pid, &ph.ID, &ph.Kind, &path, &ph.Width, &ph.Height, &ph.DurationMs); err != nil {
 			return nil, err
 		}
 		ph.URL = s.photoURL(path)
@@ -382,10 +382,9 @@ func NewPostPhotoPath(post uuid.UUID) string {
 }
 
 func checkPostPhotoRoom(ctx context.Context, tx pgx.Tx, post, user uuid.UUID) (int, error) {
-	var n, total, next int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE pp.post_id = $1), count(*),
-	    coalesce(max(pp.position) FILTER (WHERE pp.post_id = $1) + 1, 0)
-	  FROM post_photos pp JOIN posts po ON po.id = pp.post_id WHERE po.author_id = $2`, post, user).Scan(&n, &total, &next); err != nil {
+	var n, total int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE pp.post_id = $1), count(*)
+	  FROM post_photos pp JOIN posts po ON po.id = pp.post_id WHERE po.author_id = $2 AND pp.kind = 'photo'`, post, user).Scan(&n, &total); err != nil {
 		return 0, err
 	}
 	if n >= MaxPhotosPerPost {
@@ -394,7 +393,14 @@ func checkPostPhotoRoom(ctx context.Context, tx pgx.Tx, post, user uuid.UUID) (i
 	if total >= MaxPostPhotosPerUser {
 		return 0, fmt.Errorf("%w: you have reached %d post photos; delete some to add more", ErrInvalid, MaxPostPhotosPerUser)
 	}
-	return min(next, 99), nil
+	return nextPostPosition(ctx, tx, post)
+}
+
+// nextPostPosition is where a new photo or video goes (after all others).
+func nextPostPosition(ctx context.Context, tx pgx.Tx, post uuid.UUID) (int, error) {
+	var next int
+	err := tx.QueryRow(ctx, `SELECT coalesce(max(position) + 1, 0) FROM post_photos WHERE post_id = $1`, post).Scan(&next)
+	return min(next, 99), err
 }
 
 // CanAddPostPhoto checks that the user wrote the post and it has room for one more photo.
