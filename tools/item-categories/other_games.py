@@ -57,28 +57,6 @@ MINECRAFT_ITEMS = [
     ("Smithing templates", "Bolt Armor Trim, Coast Armor Trim, Dune Armor Trim, Eye Armor Trim, Flow Armor Trim, Host Armor Trim, Raiser Armor Trim, Rib Armor Trim, Sentry Armor Trim, Shaper Armor Trim, Silence Armor Trim, Snout Armor Trim, Spire Armor Trim, Tide Armor Trim, Vex Armor Trim, Ward Armor Trim, Wayfinder Armor Trim, Wild Armor Trim, Netherite Upgrade"),
 ]
 
-DOTA_URL = "https://dota2.fandom.com/wiki/Items"
-# (section, category, "Name=cost; ...") from the wiki's item data (shop type field).
-DOTA = [
-    ("Basics", "Consumables", "Aghanim's Shard=1400; Blood Grenade=50; Bottle=675; Clarity=50; Dust of Appearance=80; Enchanted Mango=65; Faerie Fire=65; Healing Salve=100; Observer Ward=0; Sentry Ward=50; Smoke of Deceit=50; Tango=90; Town Portal Scroll=100"),
-    ("Basics", "Attributes", "Band of Elvenskin=450; Belt of Strength=450; Blade of Alacrity=1000; Circlet=155; Crown=450; Diadem=1000; Gauntlets of Strength=140; Iron Branch=50; Mantle of Intelligence=140; Ogre Axe=1000; Robe of the Magi=450; Slippers of Agility=140; Staff of Wizardry=1000"),
-    ("Basics", "Equipment", "Blades of Attack=450; Blight Stone=300; Blitz Knuckles=1000; Broadsword=1000; Chainmail=550; Claymore=1350; Gloves of Haste=450; Helm of Iron Will=975; Infused Raindrops=225; Javelin=900; Mithril Hammer=1600; Orb of Venom=250; Quelling Blade=100; Ring of Protection=175"),
-    ("Basics", "Miscellaneous", "Blink Dagger=2250; Boots of Speed=500; Cloak=800; Fluffy Hat=250; Gem of True Sight=900; Ghost Scepter=1500; Morbid Mask=900; Regular Stick=322; Ring of Health=700; Ring of Regen=175; Ring of Tarrasque=1800; Sage's Mask=175; Shadow Amulet=1000; Tiara of Selemene=1800; Voodoo Mask=700; Wind Lace=250"),
-    ("Basics", "Secret Shop", "Cornucopia=1200; Demon Edge=2200; Eaglesong=2800; Energy Booster=800; Hyperstone=2000; Mystic Staff=2800; Platemail=1400; Point Booster=1200; Reaver=2800; Sacred Relic=3400; Talisman of Evasion=1300; Ultimate Orb=2800; Vitality Booster=1000; Void Stone=700"),
-    ("Upgrades", "Accessories", "Falcon Blade=1125; Hand of Midas=2200; Helm of the Dominator=2625; Helm of the Overlord=5725; Magic Wand=572; Mask of Madness=1900; Moon Shard=4000; Oblivion Staff=1625; Orb of Corrosion=900; Perseverance=1400; Phase Boots=1500; Soul Ring=805"),
-    ("Upgrades", "Support", "Arcane Boots=1300; Boots of Bearing=4275; Buckler=425; Drum of Endurance=1650; Guardian Greaves=4950; Headdress=425; Holy Locket=2350; Mekansm=1775; Parasma=5975; Pavise=1400; Pipe of Insight=3725; Ring of Basilius=425; Spirit Vessel=2780; Tranquil Boots=925; Urn of Shadows=880; Vladmir's Offering=2200"),
-    ("Upgrades", "Magical", "Aether Lens=2275; Aghanim's Scepter=4200; Eul's Scepter of Divinity=2625; Force Staff=2200; Gleipnir=5450; Glimmer Cape=2150; Octarine Core=4800; Orchid Malevolence=3275; Refresher Orb=5000; Rod of Atos=2250; Scythe of Vyse=5200; Solar Crest=2700; Veil of Discord=1725; Wind Waker=6825; Witch Blade=2775"),
-    ("Upgrades", "Armor", "Aeon Disk=3000; Assault Cuirass=5125; Black King Bar=4050; Blade Mail=2100; Bloodstone=4400; Crimson Guard=3725; Eternal Shroud=3600; Heart of Tarrasque=5200; Hurricane Pike=4450; Linken's Sphere=4800; Lotus Orb=3850; Manta Style=4550; Shiva's Guard=5175; Soul Booster=3000; Vanguard=1700"),
-    ("Upgrades", "Weapons", "Abyssal Blade=5525; Armlet of Mordiggian=2500; Battle Fury=4100; Bloodthorn=6625; Butterfly=5450; Crystalys=2000; Daedalus=5100; Desolator=3500; Disperser=6100; Divine Rapier=5600; Ethereal Blade=5375; Khanda=5400; Meteor Hammer=2850; Monkey King Bar=4700; Nullifier=4375; Radiance=4700; Revenant's Brooch=4900; Shadow Blade=3000; Silver Edge=5450; Skull Basher=2875"),
-    ("Upgrades", "Artifacts", "Arcane Blink=6800; Diffusal Blade=2500; Dragon Lance=1900; Echo Sabre=2700; Eye of Skadi; Harpoon=4700; Heaven's Halberd=3550; Kaya=2100; Kaya and Sange=4050; Maelstrom=2950; Mage Slayer=2825; Mjollnir=5500; Overwhelming Blink=6800; Phylactery=2400; Sange=2100; Sange and Yasha=4200; Satanic=5050; Swift Blink=6800; Yasha=2100; Yasha and Kaya=4000"),
-    ("Neutral items", "Tier 1", "Arcane Ring; Broom Handle; Duelist Gloves; Faded Broach; Lance of Pursuit; Occult Bracelet; Pig Pole; Royal Jelly; Safety Bubble; Seeds of Serenity; Spark of Courage; Trusty Shovel"),
-    ("Neutral items", "Tier 2", "Bullwhip; Dragon Scale; Eye of the Vizier; Gossamer Cape; Grove Bow; Light Collector; Orb of Destruction; Philosopher's Stone; Pupil's Gift; Specialist's Array; Vampire Fangs; Whisper of the Dread"),
-    ("Neutral items", "Tier 3", "Ceremonial Robe; Cloak of Flames; Craggy Coat; Dandelion Amulet; Defiant Shell; Doubloon; Elven Tunic; Enchanted Quiver; Nemesis Curse; Ogre Seal Totem; Paladin Sword; Psychic Headband; Vindicator's Axe"),
-    ("Neutral items", "Tier 4", "Ancient Guardian; Ascetic's Cap; Aviana's Feather; Havoc Hammer; Martyr's Plate; Mind Breaker; Ninja Gear; Rattlecage; Stormcrafter; Telescope; Timeless Relic; Trickster Cloak"),
-    ("Neutral items", "Tier 5", "Apex; Arcanist's Armor; Book of Shadows; Book of the Dead; Force Boots; Giant's Ring; Magic Lamp; Mirror Shield; Pirate Hat; Seer Stone; Stygian Desolator; Unwavering Condition"),
-    ("Special", "Roshan & Tormentor drops", "Aegis of the Immortal; Aghanim's Blessing - Roshan; Cheese; Refresher Shard; Roshan's Banner; Aghanim's Shard - Roshan"),
-]
-
 VALORANT_WEAPONS_URL = "https://valorant.fandom.com/wiki/Weapons"
 VALORANT_SHIELDS_URL = "https://valorant.fandom.com/wiki/Armor_and_Shield"
 VALORANT = [
@@ -90,61 +68,4 @@ VALORANT = [
     ("Weapons", "Machine guns", "Ares=1600; Odin=3200", VALORANT_WEAPONS_URL),
     ("Weapons", "Melee", "Melee=0", VALORANT_WEAPONS_URL),
     ("Armor & shields", "Armor & shields", "Light Armor=400; Regen Shield=650; Heavy Armor=1000", VALORANT_SHIELDS_URL),
-]
-
-# Counter-Strike 2: name=price (in-game dollars)=sides that can buy it (T, CT or both).
-CS2_URL = "https://guildorder.com/games/csgo/wiki/weapon-categories"
-CS2 = [
-    ("Primary weapons", "Rifles", "Galil AR=1800=T; AK-47=2700=T; SG 553=3000=T; FAMAS=2050=CT; M4A4=3100=CT; M4A1-S=2900=CT; AUG=3300=CT"),
-    ("Primary weapons", "SMGs", "MAC-10=1050=T; MP9=1250=CT; MP7=1500=T,CT; MP5-SD=1500=T,CT; UMP-45=1200=T,CT; PP-Bizon=1400=T,CT; P90=2350=T,CT"),
-    ("Primary weapons", "Shotguns", "Nova=1050=T,CT; XM1014=2000=T,CT; Sawed-Off=1100=T; MAG-7=1300=CT"),
-    ("Primary weapons", "Machine guns", "Negev=1700=T,CT; M249=5200=T,CT"),
-    ("Primary weapons", "Sniper rifles", "SSG 08=1700=T,CT; AWP=4750=T,CT; G3SG1=5000=T; SCAR-20=5000=CT"),
-    ("Pistols", "Pistols", "Glock-18=200=T; USP-S=200=CT; P2000=200=CT; Dual Berettas=300=T,CT; P250=300=T,CT; Tec-9=500=T; Five-SeveN=500=CT; CZ75-Auto=500=T,CT; Desert Eagle=700=T,CT; R8 Revolver=600=T,CT"),
-    ("Equipment", "Grenades", "Flashbang=200=T,CT; Smoke Grenade=300=T,CT; HE Grenade=300=T,CT; Molotov=400=T; Incendiary Grenade=500=CT; Decoy Grenade=50=T,CT"),
-    ("Equipment", "Gear", "Kevlar Vest=650=T,CT; Kevlar + Helmet=1000=T,CT; Zeus x27=200=T,CT; Defuse Kit=400=CT"),
-]
-
-# Delta Force: weapon names as the game shows them.
-DELTA_FORCE_URL = "https://charlieintel.com/games/delta-force-hawk-ops-weapons-335138"
-DELTA_FORCE = [
-    ("Primary weapons", "Assault rifles", "CAR-15, M16A4, AKS-74, AS VAL, PTR-32, AK-12, AKM, M4A1, QBZ95-1, K416, SG 552, SR-3M Compact, AUG"),
-    ("Primary weapons", "Battle rifles", "G3, SCAR-H, M7, ASh-12"),
-    ("Primary weapons", "SMGs", "Uzi, MP5, Vityaz, Bizon, Vector, SMG-45, P90"),
-    ("Primary weapons", "Shotguns", "M870, M1014, S12K"),
-    ("Primary weapons", "LMGs", "M249, PKM Universal"),
-    ("Primary weapons", "Marksman rifles", "Mini-14, M14, SR-25, VSS, SKS, SVD"),
-    ("Primary weapons", "Sniper rifles", "R93, SV-98, M700, AWM"),
-    ("Secondary weapons", "Pistols", "G17, QSZ-92G, G18, 93R, Desert Eagle, Revolver"),
-]
-# Delta Force operators: (name, class, gadgets...). Trait marked with "trait:".
-DELTA_FORCE_OPERATORS_URL = "https://www.sportskeeda.com/esports/all-operators-delta-force-hawk-ops"
-DELTA_FORCE_OPERATORS = [
-    ("D-Wolf", "Assault", "Motorized Exoskeleton", "Triple Blaster", "Smoke Grenade", "trait:Tactical Slide"),
-    ("Vyron", "Assault", "Air Shell Launcher", "Dynamic Propulsion", "E-Bomb"),
-    ("Nox", "Assault", "Whirlwind Disc", "Flashbang", "Silent Assassin"),
-    ("Tempest", "Assault", "Combat Roll", "Drill Charge", "Emergency Evasion Device"),
-    ("Stinger", "Support", "Therapeutic Pistol", "Smokescreen", "Hive-Tech Smoke Grenade", "trait:Quick Rescue"),
-    ("Toxik", "Support", "Adreno Boost", "Blinding Gas", "Dragonfly Swarm System"),
-    ("Shepherd", "Engineer", "Sonic Paralysis UAV", "Sonic Traps", "Frag Grenade", "trait:Buffer Defense"),
-    ("Uluru", "Engineer", "Quickset Cover", "Incendiary Grenade", "Loitering Munition"),
-    ("Sineva", "Engineer", "Grapple Gun", "Razorwire Grenade", "EOD Set"),
-    ("Luna", "Recon", "Recon Arrow", "Volt Arrow", "Frag Grenade", "trait:Hunter's Mark"),
-    ("Hackclaw", "Recon", "Flash Drone", "Data Knife", "Signal Decoder"),
-]
-
-COD_URL = "https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class"
-COD = [
-    ("Primary weapons", "Assault rifles", "Han 86, M4, Hyeon Burst, Patriot XMR, Kastov 762, Oden, Axion, Cronen Squall"),
-    ("Primary weapons", "SMGs", "ISO Nightshade, VEL 46, Wz.55 Striga, PPSh-41, X-58 Nyx"),
-    ("Primary weapons", "Shotguns", "Rezi 12, Warlord"),
-    ("Primary weapons", "LMGs", "FiNN LMG, Type 73, APOC-338"),
-    ("Primary weapons", "Marksman rifles", "MAR-9, Oris 8.6, Mosin-Nagant"),
-    ("Primary weapons", "Sniper rifles", "KG-7 Vulcan, Astaroth .57, Signal 50"),
-    ("Secondary weapons", "Pistols", "SANG 9mm, Krait P68, .50 GS, Mojave .357"),
-    ("Secondary weapons", "Launchers", "PILA, RPG-8, JOKR, PM-40 Anvil"),
-    ("Secondary weapons", "Melee", "FSS Carbon Edge 1095"),
-    ("Equipment", "Lethal", "Frag Grenade, Sticky Grenade, Drill Charge, Proximity Mine, Zip Gun, Trip Wire, Thermite, Molotov Cocktail, Claymore, C4, Throwing Knife"),
-    ("Equipment", "Tactical", "Flash Grenade, Smoke Grenade, Snapshot Grenade, Concussion Grenade, Heartbeat Sensor, Shock Stick, Decoy Grenade, Stim, Screamer Mine"),
-    ("Equipment", "Field upgrades", "Portable Radar, DDOS, Munitions Box, SAM Airburst Turret, Riot Shield, Trophy System, Seeker Drone, Inflatable Decoy, Smoke Wall, Recon Drone, Razor Wire Trap, Tactical Insertion"),
 ]

@@ -7,7 +7,7 @@
 - Ask only for blocking decisions (credentials, destructive migrations, paid services). Never commit secrets or enable paid services without approval.
 
 ## Product
-Gaming intelligence web app: cited advice, versioned game data, build discovery, optimization, simulation, personal builds, analytics, guides. First fully supported game: League of Legends; Minecraft private-world lab later. Other games capability-gated; no fake support. Remove local-AI UI/status/settings and mandatory Ollama dependency. AI via configurable server-side hosted provider; mock mode for development, clearly labeled. No provider chosen yet.
+Gaming intelligence web app: cited advice, versioned game data, build discovery, optimization, simulation, personal builds, analytics, guides. First fully supported game: League of Legends; Minecraft private-world lab later. Other games capability-gated; no fake support. Catalog: League of Legends, Valorant and Minecraft only (Kat, 2026-12-29; migration 0016 removed Dota 2, Counter-Strike 2, Call of Duty and Delta Force). Do not add games without asking. Remove local-AI UI/status/settings and mandatory Ollama dependency. AI via configurable server-side hosted provider; mock mode for development, clearly labeled. No provider chosen yet.
 
 ## Stack / boundaries
 - `frontend/`: Next.js, TypeScript, Tailwind, Lucide, TanStack Query, Recharts.

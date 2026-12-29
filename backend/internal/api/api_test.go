@@ -123,20 +123,17 @@ func TestHealthAndGames(t *testing.T) {
 	if len(data) < 2 || data[0].(map[string]any)["slug"] != "league-of-legends" {
 		t.Fatalf("League of Legends should be listed first: %v", data)
 	}
-	// Factorio and Satisfactory were swapped for Counter-Strike 2 and Delta Force.
-	for _, gone := range []string{"factorio", "satisfactory"} {
+	// The site covers these three games only; the others were removed (migrations 0014 and 0016).
+	slugs := map[string]bool{}
+	for _, g := range data {
+		slugs[g.(map[string]any)["slug"].(string)] = true
+	}
+	if len(slugs) != 3 || !slugs["valorant"] || !slugs["minecraft"] {
+		t.Fatalf("want League of Legends, Valorant and Minecraft: %v", slugs)
+	}
+	for _, gone := range []string{"factorio", "satisfactory", "dota-2", "counter-strike-2", "call-of-duty", "delta-force"} {
 		code, body = e.do("GET", "/games/"+gone, "", nil)
 		expect(t, code, 404, body)
-	}
-	code, body = e.do("GET", "/games/counter-strike-2/items?category=Rifles&q=ak", "", nil)
-	expect(t, code, 200, body)
-	if body["total"].(float64) != 1 {
-		t.Fatalf("want the AK-47: %v", body)
-	}
-	code, body = e.do("GET", "/games/delta-force/characters?per_page=50", "", nil)
-	expect(t, code, 200, body)
-	if body["total"].(float64) != 11 {
-		t.Fatalf("want 11 Delta Force operators: %v", body)
 	}
 
 	code, body = e.do("GET", "/games/league-of-legends/items?q=infinity", "", nil)
@@ -649,11 +646,7 @@ func TestBuildsForEveryGame(t *testing.T) {
 		items []any
 	}{
 		{"valorant", []any{slot("sidearm", "Classic"), slot("primary", "Guardian"), slot("shield", "Light Armor")}},
-		{"call-of-duty", []any{slot("primary", "Axion"), slot("secondary", "Krait P68"), slot("lethal", "C4")}},
-		{"dota-2", []any{slot("core", "Blades of Attack"), slot("neutral", "Arcane Ring")}},
 		{"minecraft", []any{qty("materials", "Block of Bamboo", 64), slot("gear", "Axe")}},
-		{"counter-strike-2", []any{slot("pistol", "Desert Eagle"), slot("primary", "AK-47"), slot("grenades", "Flashbang"), slot("grenades", "Smoke Grenade"), slot("gear", "Kevlar + Helmet")}},
-		{"delta-force", []any{slot("secondary", "G17"), slot("primary", "M4A1")}},
 		{"league-of-legends", []any{"Infinity Edge", slot("starter", "Cull")}},
 	}
 	for _, c := range ok {
@@ -692,11 +685,8 @@ func TestBuildsForEveryGame(t *testing.T) {
 		{"valorant", []any{slot("primary", "Guardian"), slot("primary", "Bulldog")}}, // one primary only
 		{"valorant", []any{qty("primary", "Guardian", 2)}},                           // no quantity here
 		{"minecraft", []any{qty("materials", "Block of Bamboo", 1.5)}},               // counts are whole
-		{"delta-force", []any{slot("reactors", "M4A1")}},                             // unknown slot
+		{"valorant", []any{slot("reactors", "Guardian")}},                            // unknown slot
 		{"minecraft", []any{qty("materials", "Block of Bamboo", -1)}},
-		{"counter-strike-2", []any{slot("pistol", "AWP")}}, // a sniper is not a pistol
-		{"counter-strike-2", []any{slot("grenades", "Flashbang"), slot("grenades", "Flashbang"), slot("grenades", "Decoy Grenade"),
-			slot("grenades", "HE Grenade"), slot("grenades", "Molotov")}}, // 4 grenades at most
 		{"league-of-legends", []any{slot("starter", "Infinity Edge")}},
 	}
 	for _, c := range bad {
