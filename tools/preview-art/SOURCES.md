@@ -13,7 +13,7 @@ Sign-in page pictures are in `frontend/public/img/login/`. They follow the same 
 
 | File | Source |
 | --- | --- |
-| jinx.jpg, yasuo.jpg | Riot Data Dragon, `cdn/img/champion/splash/Jinx_0.jpg` and `Yasuo_0.jpg`, cropped |
+| ekko.jpg, yasuo.jpg | Riot Data Dragon, `cdn/img/champion/splash/Ekko_0.jpg` and `Yasuo_0.jpg`, cropped |
 | neon.jpg, omen.jpg | Riot Public Content Catalog 08.09: agent portraits placed over map pictures |
 
 Replace minecraft.jpg, dota2.jpg and cod.jpg if a company objects, or before the site has ads or paid plans.

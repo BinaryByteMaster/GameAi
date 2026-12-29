@@ -240,9 +240,9 @@ function Login() {
         </section>
 
         <aside className="auth-strip" aria-hidden="true">
-          <div style={{ ['--img' as string]: 'url(/img/login/jinx.jpg)' }} />
-          <div style={{ ['--img' as string]: 'url(/img/login/neon.jpg)' }} />
           <div style={{ ['--img' as string]: 'url(/img/login/yasuo.jpg)' }} />
+          <div style={{ ['--img' as string]: 'url(/img/login/neon.jpg)' }} />
+          <div style={{ ['--img' as string]: 'url(/img/login/ekko.jpg)' }} />
           <div style={{ ['--img' as string]: 'url(/img/login/omen.jpg)' }} />
         </aside>
       </div>
