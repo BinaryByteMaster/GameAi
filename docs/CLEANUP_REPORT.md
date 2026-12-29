@@ -66,7 +66,7 @@ What changed in the cleanup, why, how it was checked, and what is still open. Th
 
 **Security and cost**
 1. **No per-user limit on chat.** Only a server-wide cap of 32 answers at once exists (`chatSlot` in `router.go`). Before connecting a paid AI, add a per-user limit, or one person could run up the bill. (`AGENTS.md` plans this with Redis.)
-2. **Partly fixed (Dec 2026): preview pictures look like official game art with no recorded permission.** League of Legends and Valorant now use permitted Riot files. Minecraft, Dota 2, Call of Duty and the sign-in strip still use the earlier pictures without permission on record. See `tools/preview-art/SOURCES.md`.
+2. **Partly fixed (Dec 2026): preview pictures look like official game art with no recorded permission.** League of Legends and Valorant now use permitted Riot files. The sign-in strip uses pictures Kat supplied. Minecraft, Dota 2 and Call of Duty still use the earlier pictures without permission on record. See `tools/preview-art/SOURCES.md`.
 
 **Chat**
 3. **Only the newest message reaches the AI**, not the conversation so far. Fine for the mock; a real AI will need history. The AI guide, step 6, shows the change.
