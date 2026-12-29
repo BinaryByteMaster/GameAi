@@ -240,10 +240,9 @@ function Login() {
         </section>
 
         <aside className="auth-strip" aria-hidden="true">
-          <div style={{ ['--img' as string]: 'url(/img/login/yasuo.jpg)' }} />
-          <div style={{ ['--img' as string]: 'url(/img/login/neon.jpg)' }} />
-          <div style={{ ['--img' as string]: 'url(/img/login/ekko.jpg)' }} />
-          <div style={{ ['--img' as string]: 'url(/img/login/omen.jpg)' }} />
+          {[['racing', 'Racing'], ['survival', 'Survival'], ['fps', 'FPS'], ['moba', 'MOBA']].map(([img, label]) => (
+            <div key={img} style={{ ['--img' as string]: `url(/img/login/${img}.jpg)` }}><span>{label}</span></div>
+          ))}
         </aside>
       </div>
       <footer className="auth-notice"><FanNotice /></footer>
