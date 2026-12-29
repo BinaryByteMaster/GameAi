@@ -66,7 +66,7 @@ What changed in the cleanup, why, how it was checked, and what is still open. Th
 
 **Security and cost**
 1. **No per-user limit on chat.** Only a server-wide cap of 32 answers at once exists (`chatSlot` in `router.go`). Before connecting a paid AI, add a per-user limit, or one person could run up the bill. (`AGENTS.md` plans this with Redis.)
-2. **Fixed (Dec 2026): preview pictures looked like official game art with no recorded permission.** Every banner in `frontend/public/img/preview/` now has a known source, listed in `tools/preview-art/SOURCES.md`, and the sign-in strip was removed. The old pictures are still in the git history of this public repository.
+2. **Partly fixed (Dec 2026): preview pictures look like official game art with no recorded permission.** League of Legends and Valorant now use permitted Riot files, and the sign-in strip was removed. Minecraft, Dota 2 and Call of Duty still use the earlier pictures without permission on record. See `tools/preview-art/SOURCES.md`.
 
 **Chat**
 3. **Only the newest message reaches the AI**, not the conversation so far. Fine for the mock; a real AI will need history. The AI guide, step 6, shows the change.

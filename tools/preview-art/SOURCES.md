@@ -6,7 +6,7 @@ Files are in `frontend/public/img/preview/`. Rules were checked on 2026-12-29 an
 | --- | --- | --- |
 | lol.jpg | Riot Data Dragon, `cdn/img/champion/splash/Ahri_0.jpg`, cropped | [Riot fan policy](https://www.riotgames.com/en/legal). The site must be registered on the [Riot Developer Portal](https://developer.riotgames.com/) and show Riot's notice |
 | valorant.jpg | Riot Public Content Catalog 08.09: Jett portrait placed over the Ascent map picture | Same as above |
-| minecraft.jpg | Rendered by `render.py` from the cottage in the [/minecraft animation skill](https://github.com/artemnovitckii/claude-animation-skills) (MIT). Its textures are drawn by code, not taken from the game | It copies Minecraft's blocky look, so follow the [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines) and keep the "not official" notice |
-| dota2.jpg, cs2.jpg, cod.jpg, deltaforce.jpg | Original block scenes in `scenes.js`, rendered by `render.py` with the same skill. No game characters, maps, logos or textures | None needed |
+| cs2.jpg, deltaforce.jpg | Original art | None needed |
+| minecraft.jpg, dota2.jpg, cod.jpg | Earlier preview pictures, kept at the owner's request. Source not recorded | **No permission on record.** The owner asked the companies and had no answer as of 2026-12-29 |
 
-Don't add official Dota 2, Counter-Strike 2, Delta Force or Call of Duty pictures without written permission.
+Replace the last row's pictures if a company objects, or before the site has ads or paid plans.
