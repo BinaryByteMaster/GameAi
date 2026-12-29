@@ -59,17 +59,10 @@ function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'err' | 'info'; text: string } | null>(null);
-  const [hasStrip, setHasStrip] = useState(false);
   const [dob, setDob] = useState({ m: '', d: '', y: '' });
   const [gender, setGender] = useState('');
   const strength = scorePassword(password);
 
-  useEffect(() => {
-    // Kat's local preview art strip, when present (not in git).
-    const img = new Image();
-    img.onload = () => setHasStrip(true);
-    img.src = '/img/preview/login-strip.jpg';
-  }, []);
   useEffect(() => {
     // Show why a social sign-in failed (from ?authError= or the provider's own error params).
     const e = params.get('authError') || readAuthError();
@@ -245,7 +238,7 @@ function Login() {
           )}
         </section>
 
-        <aside className={`auth-strip ${hasStrip ? 'photo' : ''}`} aria-hidden="true">
+        <aside className="auth-strip" aria-hidden="true">
           <div style={{ ['--img' as string]: 'url(/img/brand/panel-castle.jpg)' }} />
           <div style={{ ['--img' as string]: 'url(/img/brand/panel-hero.jpg)' }} />
           <div style={{ ['--img' as string]: 'url(/img/brand/panel-moon.jpg)' }} />

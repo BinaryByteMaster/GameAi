@@ -72,7 +72,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </nav>
           GameAkashic AI isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially
           involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered
-          trademarks of Riot Games, Inc. Other game names are trademarks of their owners and are used only to refer to their games.
+          trademarks of Riot Games, Inc. Not an official Minecraft
+          website. Not approved by or associated with Mojang or Microsoft. Other game names are trademarks of their owners and are used
+          only to refer to their games.
         </footer>
       </div>
     </div>

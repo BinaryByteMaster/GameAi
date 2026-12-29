@@ -66,7 +66,7 @@ What changed in the cleanup, why, how it was checked, and what is still open. Th
 
 **Security and cost**
 1. **No per-user limit on chat.** Only a server-wide cap of 32 answers at once exists (`chatSlot` in `router.go`). Before connecting a paid AI, add a per-user limit, or one person could run up the bill. (`AGENTS.md` plans this with Redis.)
-2. **Preview pictures look like official game art** (`frontend/public/img/preview/`) and the repository is public. You chose to commit them; check the rights before a public launch.
+2. **Fixed (Dec 2026): preview pictures looked like official game art.** All game banners in `frontend/public/img/preview/` are now original art, and the sign-in strip was removed. `tools/preview-art/render.py` redraws five of them. The old pictures are still in the git history of this public repository.
 
 **Chat**
 3. **Only the newest message reaches the AI**, not the conversation so far. Fine for the mock; a real AI will need history. The AI guide, step 6, shows the change.

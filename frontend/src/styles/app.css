@@ -216,7 +216,3 @@ img.brandmark { display: block; object-fit: contain; filter: drop-shadow(0 0 10p
 @media (max-width: 1180px) { .auth { grid-template-columns: 1fr minmax(360px, 480px); padding-right: 40px; } .auth-strip { display: none; } }
 @media (max-width: 820px) { .auth { grid-template-columns: 1fr; padding: 28px 16px; gap: 28px; } .auth-intro { text-align: center; } .auth-logo, .auth-intro hr { margin-left: auto; margin-right: auto; } .auth-feats { display: none; } .auth-card { padding: 34px 22px 24px; } .auth-name { font-size: 40px; } .auth-slogan { font-size: 30px; } }
 
-/* Sign-in art strip: Kat's own art from the sign-in mockup (public/img/preview/login-strip.jpg) */
-.auth-strip.photo { transform: none; margin: -40px 0; padding: 0; display: block; justify-self: end; width: calc(100vh * 382 / 941); min-height: 100vh; background: url(/img/preview/login-strip.jpg) right center / auto 100% no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); }
-.auth-strip.photo > div { display: none; }
