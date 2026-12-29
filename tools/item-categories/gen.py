@@ -1,18 +1,18 @@
 """Generates item-data migrations from lol.jsonl and other_games.py.
-Run: python3 tools/item-categories/gen.py
+Run: python3 tools/item-categories/gen.py <new migration name>.sql <game>...
 
-Applied migrations are never rewritten, so this writes only the newest one,
-backend/migrations/0014_swap_in_cs2_delta_force.sql (Counter-Strike 2 and
-Delta Force). 0008_item_categories.sql came from an earlier run and is frozen;
-to refresh another game's data, add a new migration that calls emit() for it."""
+Applied migrations are never rewritten, so each refresh of a game's data goes in a
+new file. The site covers League of Legends, Minecraft and Valorant; the data of the
+games removed in 0016 stays in the frozen migrations 0008 and 0014."""
 import json
 import pathlib
 import re
+import sys
 
 import other_games as og
 
 HERE = pathlib.Path(__file__).parent
-OUT = HERE.parent.parent / "backend" / "migrations" / "0014_swap_in_cs2_delta_force.sql"
+MIGRATIONS = HERE.parent.parent / "backend" / "migrations"
 VERSION = "wiki-2026-12"  # one snapshot version per game, collected Dec 2026
 
 LOL_URL = "https://leagueoflegends.fandom.com/wiki/Item_(League_of_Legends)"
@@ -99,88 +99,11 @@ def costed(g, c, names, url, sep):
         g.item(c, n.strip(), url, cost=int(cost) if cost.strip() else None)
 
 
-def dota():
-    g = Game("dota-2", "dota2-fandom-wiki")
-    for sec, cname, names in og.DOTA:
-        costed(g, g.cat(sec, cname, og.DOTA_URL), names, og.DOTA_URL, ";")
-    return g
-
-
 def valorant():
     g = Game("valorant", "valorant-fandom-wiki")
     for sec, cname, names, url in og.VALORANT:
         costed(g, g.cat(sec, cname, url), names, url, ";")
     return g
-
-
-def cod():
-    g = Game("call-of-duty", "callofduty-com")
-    for sec, cname, names in og.COD:
-        c = g.cat(sec, cname, og.COD_URL)
-        for n in split(names):
-            g.item(c, n, og.COD_URL)
-    return g
-
-
-def cs2():
-    g = Game("counter-strike-2", "cs2-guide")
-    for sec, cname, rows in og.CS2:
-        c = g.cat(sec, cname, og.CS2_URL)
-        for part in split(rows, ";"):
-            n, cost, sides = part.split("=")
-            g.item(c, n.strip(), og.CS2_URL, cost=int(cost), tags=split(sides))
-    return g
-
-
-def delta_force():
-    g = Game("delta-force", "deltaforce-guide")
-    for sec, cname, names in og.DELTA_FORCE:
-        c = g.cat(sec, cname, og.DELTA_FORCE_URL)
-        for n in split(names):
-            g.item(c, n, og.DELTA_FORCE_URL)
-    return g
-
-
-def operators():
-    """Delta Force operators as characters of the new snapshot, gadgets as abilities."""
-    url, prov = og.DELTA_FORCE_OPERATORS_URL, "deltaforce-guide"
-    rows, abil = [], []
-    for name, cls, *gadgets in og.DELTA_FORCE_OPERATORS:
-        plain = [x for x in gadgets if not x.startswith("trait:")]
-        rows.append(f"({q(slug(name))}, {q(name)}, {q('Gadgets: ' + ', '.join(plain))}, {arr([cls])})")
-        n = 0
-        for x in gadgets:
-            if x.startswith("trait:"):
-                abil.append(f"({q(slug(name))}, 'trait', {q(x[6:])})")
-            else:
-                n += 1
-                abil.append(f"({q(slug(name))}, {q('gadget' + str(n))}, {q(x)})")
-    return f"""-- delta-force: {len(rows)} operators
-WITH g AS (SELECT id FROM games WHERE slug = 'delta-force'),
-     v AS (SELECT gv.id FROM game_versions gv JOIN g ON gv.game_id = g.id WHERE gv.version = '{VERSION}'),
-     src(ext, name, title, roles) AS (VALUES
-  {",\n  ".join(rows)}
-), chars AS (
-  INSERT INTO characters (game_id, external_id, provider)
-  SELECT g.id, src.ext, {q(prov)} FROM g, src
-  ON CONFLICT (game_id, provider, external_id) DO UPDATE SET provider = EXCLUDED.provider
-  RETURNING id, external_id
-)
-INSERT INTO character_versions (character_id, game_version_id, name, title, roles, source_url, provider, patch, verification_status)
-SELECT chars.id, v.id, src.name, src.title, src.roles, {q(url)}, {q(prov)}, '{VERSION}', 'unverified'
-FROM chars JOIN src ON src.ext = chars.external_id, v
-ON CONFLICT (character_id, game_version_id) DO NOTHING;
-INSERT INTO abilities (character_version_id, slot, name)
-SELECT cv.id, a.slot, a.name
-FROM (VALUES
-  {",\n  ".join(abil)}
-) AS a(ext, slot, name)
-JOIN characters c ON c.external_id = a.ext AND c.provider = {q(prov)}
-  AND c.game_id = (SELECT id FROM games WHERE slug = 'delta-force')
-JOIN character_versions cv ON cv.character_id = c.id
-JOIN game_versions gv ON gv.id = cv.game_version_id AND gv.version = '{VERSION}'
-ON CONFLICT (character_version_id, slot) DO NOTHING;
-UPDATE games SET capabilities = capabilities || '{{"characters": true}}'::jsonb WHERE slug = 'delta-force';"""
 
 
 def emit(g):
@@ -245,40 +168,24 @@ ON CONFLICT (item_id, game_version_id) DO UPDATE SET category_id = EXCLUDED.cate
     return "\n".join(out)
 
 
-HEADER = """-- Swap two games in the catalog (Kat's ask, Dec 2026):
---   Factorio     -> Counter-Strike 2
---   Satisfactory -> Delta Force
--- GENERATED by tools/item-categories/gen.py: edit the data files there and re-run it.
+HEADER = """-- GENERATED by tools/item-categories/gen.py: edit the data files there and re-run it.
 -- Names and prices come from the public pages in source_url (facts only, no copied
 -- text or images), so verification_status = 'unverified'.
-
--- 1. Remove Factorio and Satisfactory. Their factory setups can't become shooter
---    loadouts, so builds made for them are deleted (with their versions, items, saves
---    and photo rows). Posts and chats about them stay, as general (no game).
---    Item data, versions, categories, characters and guides go with the game (CASCADE).
-DELETE FROM builds WHERE game_id IN (SELECT id FROM games WHERE slug IN ('factorio', 'satisfactory'));
-UPDATE posts SET game_id = NULL WHERE game_id IN (SELECT id FROM games WHERE slug IN ('factorio', 'satisfactory'));
-UPDATE chat_sessions SET game_id = NULL WHERE game_id IN (SELECT id FROM games WHERE slug IN ('factorio', 'satisfactory'));
-DELETE FROM games WHERE slug IN ('factorio', 'satisfactory');
-
--- 2. Add the new games. Both can hold builds (loadouts) and have item data.
-INSERT INTO games (slug, name, genre, studio, description, support_level, capabilities) VALUES
-  ('counter-strike-2', 'Counter-Strike 2', 'Tactical FPS', 'Valve',
-   'A 5v5 tactical shooter where each round''s money buys your weapons, armor and grenades.',
-   'planned', '{"builds": true}'),
-  ('delta-force', 'Delta Force', 'Tactical FPS', 'TiMi Studio Group',
-   'A team shooter with large-scale Warfare battles, extraction Operations and class-based operators.',
-   'planned', '{"builds": true}')
-ON CONFLICT (slug) DO NOTHING;
 """
+
+GAMES = {"league-of-legends": lol, "minecraft": minecraft, "valorant": valorant}
 
 
 def main():
-    games = [cs2(), delta_force()]
-    OUT.write_text(HEADER + "\n" + "\n\n".join(emit(g) for g in games) + "\n\n" + operators() + "\n")
+    if len(sys.argv) < 3 or any(x not in GAMES for x in sys.argv[2:]):
+        sys.exit(f"usage: gen.py <new migration name>.sql <game>...   games: {', '.join(GAMES)}")
+    out = MIGRATIONS / sys.argv[1]
+    if out.exists():
+        sys.exit(f"{out.name} already exists; applied migrations are never rewritten")
+    games = [GAMES[x]() for x in sys.argv[2:]]
+    out.write_text(HEADER + "\n" + "\n\n".join(emit(g) for g in games) + "\n")
     for g in games:
         print(f"{g.slug}: {len(g.cats)} categories, {len(g.items)} items")
-    print(f"delta-force: {len(og.DELTA_FORCE_OPERATORS)} operators")
 
 
 if __name__ == "__main__":

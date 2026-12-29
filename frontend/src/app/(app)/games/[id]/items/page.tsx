@@ -11,7 +11,7 @@ import { useCharacters, useGame, useGames, useGuides, useItemCategories, useItem
 const PER_PAGE = 48;
 // Stat-type filters for League (tags from the League of Legends Wiki item grid).
 const LOL_TAGS = ['Attack Damage', 'Critical Strike', 'Attack Speed', 'Ability Power', 'Armor', 'Magic Resistance', 'Health & Regeneration', 'Movement'];
-const CURRENCY: Record<string, string> = { 'league-of-legends': 'gold', 'dota-2': 'gold', valorant: 'credits' };
+const CURRENCY: Record<string, string> = { 'league-of-legends': 'gold', valorant: 'credits' };
 
 const label = (k: string) => k.replace(/_pct$/, '').replace(/_/g, ' ');
 const fmt = (k: string, v: number) => (k.endsWith('_pct') ? `${Math.round(v * 1000) / 10}%` : String(v));

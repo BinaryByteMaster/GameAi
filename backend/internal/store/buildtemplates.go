@@ -53,14 +53,6 @@ var buildTemplates = map[string]BuildTemplate{
 			{Key: "core", Label: "Core items", Hint: "In the order you buy them.", Max: 6, Ordered: true, Sections: []string{"Shop items"}, DefaultCategory: "Legendary"},
 		},
 	},
-	"dota-2": {
-		Kind: "Item build", Noun: "build", Character: "Hero", DefaultSlot: "core",
-		Slots: []BuildSlot{
-			{Key: "starter", Label: "Starting items", Max: 6, Sections: []string{"Basics"}, DefaultCategory: "Consumables"},
-			{Key: "core", Label: "Core items", Hint: "In the order you buy them.", Max: 6, Ordered: true, Sections: []string{"Basics", "Upgrades"}, DefaultCategory: "Weapons"},
-			{Key: "neutral", Label: "Neutral item", Max: 1, Sections: []string{"Neutral items"}, DefaultCategory: "Tier 1"},
-		},
-	},
 	"valorant": {
 		Kind: "Loadout", Noun: "loadout", Character: "Agent", DefaultSlot: "primary",
 		Slots: []BuildSlot{
@@ -69,37 +61,11 @@ var buildTemplates = map[string]BuildTemplate{
 			{Key: "shield", Label: "Shield", Max: 1, Categories: []string{"Armor & shields"}},
 		},
 	},
-	"call-of-duty": {
-		Kind: "Loadout", Noun: "loadout", DefaultSlot: "primary",
-		Slots: []BuildSlot{
-			{Key: "primary", Label: "Primary weapon", Max: 1, Sections: []string{"Primary weapons"}, DefaultCategory: "Assault rifles"},
-			{Key: "secondary", Label: "Secondary weapon", Max: 1, Sections: []string{"Secondary weapons"}, DefaultCategory: "Pistols"},
-			{Key: "lethal", Label: "Lethal", Max: 1, Categories: []string{"Lethal"}},
-			{Key: "tactical", Label: "Tactical", Max: 1, Categories: []string{"Tactical"}},
-			{Key: "field_upgrade", Label: "Field upgrade", Max: 1, Categories: []string{"Field upgrades"}},
-		},
-	},
 	"minecraft": {
 		Kind: "Build setup", Noun: "setup", DefaultSlot: "materials",
 		Slots: []BuildSlot{
 			{Key: "materials", Label: "Materials", Hint: "Blocks and items the build needs, with how many.", Max: 40, Quantity: QtyCount, DefaultCategory: "Lumber"},
 			{Key: "gear", Label: "Tools & gear", Max: 12, Categories: []string{"Tools", "Weapons", "Armor", "Animal gear"}, DefaultCategory: "Tools"},
-		},
-	},
-	"counter-strike-2": {
-		Kind: "Loadout", Noun: "loadout", DefaultSlot: "primary",
-		Slots: []BuildSlot{
-			{Key: "primary", Label: "Primary weapon", Max: 1, Sections: []string{"Primary weapons"}, DefaultCategory: "Rifles"},
-			{Key: "pistol", Label: "Pistol", Max: 1, Sections: []string{"Pistols"}, DefaultCategory: "Pistols"},
-			{Key: "grenades", Label: "Grenades", Hint: "Up to 4, in the order you buy them.", Max: 4, Ordered: true, Categories: []string{"Grenades"}},
-			{Key: "gear", Label: "Armor & gear", Max: 3, Categories: []string{"Gear"}},
-		},
-	},
-	"delta-force": {
-		Kind: "Loadout", Noun: "loadout", Character: "Operator", DefaultSlot: "primary",
-		Slots: []BuildSlot{
-			{Key: "primary", Label: "Primary weapon", Max: 1, Sections: []string{"Primary weapons"}, DefaultCategory: "Assault rifles"},
-			{Key: "secondary", Label: "Sidearm", Max: 1, Sections: []string{"Secondary weapons"}, DefaultCategory: "Pistols"},
 		},
 	},
 }
