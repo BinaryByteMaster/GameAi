@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ListChecks, Search } from 'lucide-react';
+import ItemPicture, { PictureCredit } from '@/components/ItemPicture';
 import { Empty, ErrorState, GameBadge, Note, PageHeader, Pager, Panel, Provenance, SampleBadge, Skeleton, SupportPill } from '@/components/ui';
 import type { Item } from '@/lib/api';
 import { useCharacters, useGame, useGames, useGuides, useItemCategories, useItems, usePatches } from '@/lib/queries';
@@ -22,10 +23,10 @@ function costText(it: Item, currency?: string) {
   return it.cost === 0 ? 'Free' : `${it.cost.toLocaleString()} ${currency}`;
 }
 
-function ItemCard({ it, currency }: { it: Item; currency?: string }) {
+function ItemCard({ it, game, currency }: { it: Item; game: string; currency?: string }) {
   const cost = costText(it, currency);
   return (
-    <Panel title={it.name}>
+    <Panel title={<><ItemPicture game={game} externalId={it.external_id} />{it.name}</>} className="item-card">
       <div className="pad">
         {cost && <p><b style={{ color: 'var(--gold)' }}>{cost}</b></p>}
         {Object.keys(it.stats).length > 0 && (
@@ -40,10 +41,11 @@ function ItemCard({ it, currency }: { it: Item; currency?: string }) {
   );
 }
 
-function ItemTile({ it, currency }: { it: Item; currency?: string }) {
+function ItemTile({ it, game, currency }: { it: Item; game: string; currency?: string }) {
   const cost = costText(it, currency);
   return (
     <div className="item-tile">
+      <ItemPicture game={game} externalId={it.external_id} />
       <b>{it.name}</b>
       {cost && <small>{cost}</small>}
     </div>
@@ -235,15 +237,16 @@ export default function ItemsPage() {
                 <section key={g.key} className="item-group">
                   <h3>{g.title}</h3>
                   {rich ? (
-                    <div className="grid3">{g.items.map((it) => <ItemCard key={it.id} it={it} currency={currency} />)}</div>
+                    <div className="grid3">{g.items.map((it) => <ItemCard key={it.id} it={it} game={slug} currency={currency} />)}</div>
                   ) : (
-                    <div className="item-tiles">{g.items.map((it) => <ItemTile key={it.id} it={it} currency={currency} />)}</div>
+                    <div className="item-tiles">{g.items.map((it) => <ItemTile key={it.id} it={it} game={slug} currency={currency} />)}</div>
                   )}
                 </section>
               );
             })}
             <Pager page={page} perPage={PER_PAGE} total={items.data!.total} onPage={setPage} />
             {first && <Provenance p={first} />}
+            {game.data && <PictureCredit game={slug} name={game.data.name} />}
           </>
         )}
       </>}
