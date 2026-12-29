@@ -62,7 +62,8 @@ export default function TermsPage() {
 
       <h2>7. Games and trademarks</h2>
       <p>
-        GameAkashic AI is an independent fan project. It isn&rsquo;t endorsed by Riot Games and doesn&rsquo;t reflect the views or opinions
+        GameAkashic AI is an independent fan project. It was created under Riot Games&rsquo; &ldquo;Legal Jibber Jabber&rdquo; policy using
+        assets owned by Riot Games. Riot Games does not endorse or sponsor this project. It isn&rsquo;t endorsed by Riot Games and doesn&rsquo;t reflect the views or opinions
         of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated
         properties are trademarks or registered trademarks of Riot Games, Inc. This is not an official Minecraft website, and it is not approved by or
         associated with Mojang or Microsoft. Other game names and trademarks belong to their owners

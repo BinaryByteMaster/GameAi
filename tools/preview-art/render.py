@@ -1,10 +1,12 @@
-"""Draws the original game banners in frontend/public/img/preview/.
+"""Draws the original Dota 2 and Call of Duty banners in frontend/public/img/preview/.
+
+The other banners and their sources are listed in SOURCES.md in this folder.
 
 Every shape is made here from code. Nothing is traced or copied from a game:
 no characters, logos, maps or official screenshots.
 Usage: python tools/preview-art/render.py   (needs Playwright with Chromium, and Pillow)
 """
-import io, math, pathlib, random
+import io, pathlib, random
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -43,46 +45,6 @@ def glow(x, y, r, c, o=1.0):
     return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}" opacity="{o}" filter="url(#b30)"/>'
 
 
-def spire(x, y, w, h, c, lit):
-    """A slim stone tower with a floating gem above it."""
-    return (f'<path d="M{x - w} {y} L{x - w * .6} {y - h} L{x - w * .95} {y - h - 12} H{x + w * .95} L{x + w * .6} {y - h} L{x + w} {y}Z" fill="{c}"/>'
-            f'<path d="M{x} {y - h * .8} v{h * .45}" stroke="{lit}" stroke-width="3" opacity=".8"/>'
-            + glow(x, y - h - 34, 20, lit, .7) +
-            f'<path d="M{x} {y - h - 54} l9 20 l-9 22 l-9 -22Z" fill="{lit}"/><path d="M{x} {y - h - 54} l9 20 l-9 4Z" fill="#fff" opacity=".6"/>')
-
-
-def lol():
-    d, s = sky((0, '#0b0a2e'), (.55, '#3a2a86'), (1, '#8a5bd0'))
-    b = s + dots(1, 90, 0, 170, '#dfe4ff') + glow(500, 170, 90, '#b98cff', .7)
-    b += ridge(3, 170, 45, '#32297a') + ridge(8, 205, 35, '#231d5c')
-    b += '<path d="M430 314 C470 270 560 255 520 228 C500 212 505 205 512 200 C530 212 560 214 590 236 C640 270 600 290 640 314Z" fill="#4aa6e8"/><path d="M500 314 C520 280 590 262 548 232 C524 216 508 212 512 200 C530 212 560 214 590 236 C625 268 580 290 590 314Z" fill="#8fdcff" opacity=".55"/>'
-    b += ridge(12, 262, 16, '#17133f', extra='opacity=".0"')
-    b += '<path d="M0 314 V236 Q180 214 330 262 Q410 288 440 314Z" fill="#15113c"/><path d="M964 314 V228 Q800 208 700 258 Q640 286 628 314Z" fill="#15113c"/>'
-    b += spire(250, 250, 26, 96, '#0d0a2a', '#5fd0ff') + spire(120, 236, 18, 62, '#1b164c', '#5fd0ff')
-    b += spire(735, 252, 26, 96, '#0d0a2a', '#ff7bd5') + spire(870, 234, 18, 62, '#1b164c', '#ff7bd5')
-    return d, b
-
-
-def valorant():
-    d, s = sky((0, '#10202c'), (.6, '#1f5563'), (1, '#f0a47c'))
-    r = random.Random(4)
-    b = s + glow(640, 230, 80, '#ffcfa0', .8)
-    for layer, (col, lo, hi) in enumerate((('#2d6471', 70, 150), ('#1b414e', 50, 115))):
-        x = -20
-        while x < W:
-            w = r.randint(48, 105); h = r.randint(lo, hi)
-            b += f'<path d="M{x} {H} V{H - h - 40} l{w} {r.choice((-16, 0, 14))} V{H}Z" fill="{col}"/>'
-            for _ in range(5 if layer else 0):
-                b += f'<rect x="{x + r.randint(8, w - 14)}" y="{H - h + r.randint(-20, 40)}" width="8" height="4" fill="#ffd9a8" opacity=".75"/>'
-            x += w + r.randint(2, 22)
-    b += '<path d="M0 314 V262 H300 V236 H470 V314Z" fill="#0c1a23"/><path d="M964 314 V250 H760 V278 H600 V314Z" fill="#0c1a23"/>'
-    b += '<path d="M318 236 v-46 h64 v46" fill="#13303c"/><path d="M318 190 h64" stroke="#ff5a5f" stroke-width="4"/>'
-    b += '<path d="M800 250 L800 150 M786 170 h28 M790 186 h20" stroke="#0c1a23" stroke-width="5"/>' + glow(800, 148, 12, '#ff5a5f') + '<circle cx="800" cy="148" r="4" fill="#ffb3a8"/>'
-    # a curved energy wall
-    b += '<path d="M470 300 C520 210 560 210 602 300" fill="none" stroke="#7ff3e6" stroke-width="22" opacity=".28" filter="url(#b6)"/><path d="M470 300 C520 210 560 210 602 300" fill="none" stroke="#c9fff8" stroke-width="3"/>'
-    return d, b
-
-
 def dota2():
     d, s = sky((0, '#1a0709'), (.5, '#6a1a14'), (1, '#f08a3c'))
     b = s + glow(480, 205, 100, '#ffb253', .8) + ridge(21, 190, 28, '#5a1713')
@@ -101,30 +63,6 @@ def dota2():
                 f'<path d="M26 -50 q6 -10 12 0 v18 h-12Z M112 54 v-52 q14 -20 28 0 v52Z" fill="{flag}" opacity=".85"/></g>')
     b += fort(70, 1, '#120505', '#7fd06a') + fort(894, -1, '#120505', '#ff5a3c')
     return d, b + dots(6, 70, 40, 300, '#ffb45c', .8, 2.4)
-
-
-def minecraft():
-    d, s = sky((0, '#2f86c9'), (.6, '#9fdcf2'), (1, '#fdf0c4'))
-    b = s + glow(700, 90, 60, '#fff6cf', .95) + '<circle cx="700" cy="90" r="26" fill="#fffbe6"/>'
-    for x, y, k in ((160, 60, 1), (430, 42, .7), (860, 58, .9)):
-        b += f'<g transform="translate({x} {y}) scale({k})" fill="#fff" opacity=".9"><ellipse rx="62" ry="14"/><circle cx="-18" cy="-10" r="18"/><circle cx="14" cy="-16" r="24"/></g>'
-    b += ridge(41, 170, 30, '#7fb7c9') + ridge(44, 205, 20, '#5b9d87')
-    b += '<path d="M0 314 V240 Q220 180 460 246 T964 226 V314Z" fill="#4f9a4b"/>'
-    # hill with a mine entrance, rails and crystals
-    b += '<path d="M150 292 Q190 130 320 126 Q450 130 500 292Z" fill="#6d6a72"/><path d="M176 220 Q220 128 320 126 Q420 130 470 214 Q420 180 380 196 Q330 170 280 194 Q230 180 176 220Z" fill="#5aa94f"/>'
-    b += '<path d="M270 292 V232 Q325 180 380 232 V292Z" fill="#1b1720"/>' + glow(325, 262, 22, '#ffb347', .8)
-    b += '<path d="M264 292 V228 M386 292 V228 M254 226 H396" stroke="#8a5a30" stroke-width="11" stroke-linecap="round"/>'
-    b += '<path d="M325 226 v14" stroke="#caa15a" stroke-width="2"/><circle cx="325" cy="246" r="7" fill="#ffd36b"/>'
-    for x, y, c in ((205, 262, '#69e0ff'), (430, 252, '#c58bff'), (446, 270, '#69e0ff')):
-        b += f'<path d="M{x} {y - 22} l8 10 l-4 20 h-9 l-4 -18Z" fill="{c}"/><path d="M{x} {y - 22} l8 10 l-8 4Z" fill="#fff" opacity=".6"/>'
-    b += '<path d="M0 314 V288 Q300 272 520 286 T964 270 V314Z" fill="#3b7f3c"/>'
-    b += '<path d="M306 290 L276 314 M344 290 L374 314" stroke="#4a3b30" stroke-width="5"/><path d="M300 296 H350 M290 306 H362" stroke="#7a5433" stroke-width="5"/>'
-    # cottage
-    b += '<path d="M632 280 V222 H752 V280Z" fill="#e9d3a8"/><path d="M616 228 L656 180 H728 L768 228Z" fill="#a5492f"/><rect x="722" y="166" width="16" height="34" fill="#7b6f6c"/>'
-    b += '<path d="M680 280 v-34 q13 -14 26 0 v34Z" fill="#6b4226"/><g fill="#ffe08a" stroke="#6b4226" stroke-width="3"><circle cx="656" cy="250" r="9"/><circle cx="730" cy="250" r="9"/></g>'
-    for x, y, k in ((560, 284, 1), (596, 290, .7), (820, 278, 1.1), (872, 282, .8), (60, 292, 1), (110, 296, .75)):
-        b += f'<g transform="translate({x} {y}) scale({k})"><rect x="-4" y="-34" width="8" height="34" fill="#6b4226"/><circle cy="-54" r="24" fill="#2f7a3e"/><circle cx="-8" cy="-62" r="12" fill="#4b9c4d"/></g>'
-    return d, b
 
 
 def cod():
@@ -149,7 +87,7 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         br = p.chromium.launch()
         pg = br.new_page(viewport={'width': W, 'height': H})
-        for name, fn in dict(lol=lol, valorant=valorant, dota2=dota2, minecraft=minecraft, cod=cod).items():
+        for name, fn in dict(dota2=dota2, cod=cod).items():
             defs, body = fn()
             pg.set_content(f'<style>*{{margin:0}}svg{{display:block}}</style><svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{defs}{DEFS}</defs>{body}</svg>')
             im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
