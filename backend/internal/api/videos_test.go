@@ -55,7 +55,7 @@ func TestUploadedVideos(t *testing.T) {
 	// Not a video, too long, someone else's build.
 	code, body = e.uploadVideo(path, alice, "video/mp4", testPNG(10, 10))
 	expect(t, code, 422, body)
-	code, body = e.uploadVideo(path, alice, "video/mp4", testMP4(75))
+	code, body = e.uploadVideo(path, alice, "video/mp4", testMP4(301))
 	expect(t, code, 422, body)
 	code, body = e.uploadVideo(path, bob, "video/mp4", testMP4(10))
 	if code != 403 && code != 404 {
@@ -97,7 +97,7 @@ func TestUploadedVideos(t *testing.T) {
 	expect(t, code, 201, body)
 	id2 := body["id"].(string)
 	webm := append([]byte{0x1A, 0x45, 0xDF, 0xA3}, make([]byte, 64)...)
-	code, body = e.uploadVideo("/builds/"+id2+"/videos?duration_ms=61000", alice, "video/webm", webm)
+	code, body = e.uploadVideo("/builds/"+id2+"/videos?duration_ms=301000", alice, "video/webm", webm)
 	expect(t, code, 422, body)
 	code, body = e.uploadVideo("/builds/"+id2+"/videos?duration_ms=12000", alice, "video/webm", webm)
 	expect(t, code, 201, body)

@@ -13,7 +13,7 @@ const (
 	MaxVideoBytes = 30 << 20
 	// MaxVideoMillis is the longest video we accept (checked for MP4/MOV;
 	// WebM is held to it by the browser and by MaxVideoBytes).
-	MaxVideoMillis = 60_000
+	MaxVideoMillis = 5 * 60_000
 	// MaxVideoEdge caps the size a browser may report for a video.
 	MaxVideoEdge = 4000
 )
@@ -45,7 +45,7 @@ func CheckVideo(f *os.File, size int64) (Video, error) {
 			return Video{}, ErrNotVideo
 		}
 		if ms > MaxVideoMillis {
-			return Video{}, errors.New("videos can be at most 60 seconds long")
+			return Video{}, errors.New("videos can be at most 5 minutes long")
 		}
 		return Video{Ext: "mp4", ContentType: "video/mp4", DurationMs: ms}, nil
 	case binary.BigEndian.Uint32(head[0:4]) == 0x1A45DFA3: // EBML (WebM)
