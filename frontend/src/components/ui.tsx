@@ -139,7 +139,7 @@ export function GameBadge({ slug, name, size = 32 }: { slug: string; name: strin
   );
 }
 
-/** Game art: banner from public/img/preview (sources in tools/preview-art/SOURCES.md), else a gradient. */
+/** Game art: Kat's local preview photo when present (not in git), else a gradient. */
 export function GameArt({ slug }: { slug: string }) {
   const h = HUES[slug] ?? 220;
   const p = PREVIEW[slug];
