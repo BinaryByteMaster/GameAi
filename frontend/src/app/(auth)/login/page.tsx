@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, Eye, EyeOff, Gamepad2, Layers, Lock, LogIn, Mail, Plus, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, Mail, Plus, User } from 'lucide-react';
 import { authMode, readAuthError, supabase, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import FanNotice from '@/components/FanNotice';
@@ -48,6 +48,23 @@ function safeReturn(r: string | null) {
   return r && r.startsWith('/') && !r.startsWith('//') ? r : '/';
 }
 
+// Background pictures, one for each kind of game (sources in tools/preview-art/SOURCES.md).
+const GENRES = [['racing', 'Racing'], ['survival', 'Survival'], ['fps', 'FPS'], ['moba', 'MOBA']] as const;
+
+function TitleArt({ genre }: { genre: number }) {
+  // Load the first picture alone, then the rest so later changes fade smoothly.
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setAll(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="auth-art" aria-hidden="true">
+      {GENRES.map(([id], i) => (all || i === genre) && <div key={id} className={i === genre ? 'on' : ''} style={{ backgroundImage: `url(/img/login/${id}.jpg)` }} />)}
+    </div>
+  );
+}
+
 function Login() {
   const router = useRouter();
   const params = useSearchParams();
@@ -63,6 +80,15 @@ function Login() {
   const [dob, setDob] = useState({ m: '', d: '', y: '' });
   const [gender, setGender] = useState('');
   const strength = scorePassword(password);
+  const [genre, setGenre] = useState(0);
+  const [picked, setPicked] = useState(false);
+
+  // Change the background every 8 seconds until the visitor picks one.
+  useEffect(() => {
+    if (picked || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setInterval(() => setGenre((g) => (g + 1) % GENRES.length), 8000);
+    return () => clearInterval(t);
+  }, [picked]);
 
   useEffect(() => {
     // Show why a social sign-in failed (from ?authError= or the provider's own error params).
@@ -126,20 +152,20 @@ function Login() {
 
   return (
     <div className="auth-body">
+      <TitleArt genre={genre} />
       <div className="auth">
         <section className="auth-intro">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="auth-logo" src="/img/brand/logo-mark.png" alt="" width={200} height={190} />
-          <h1 className="auth-name">GameAkashic <span>AI</span></h1>
-          <p className="auth-tag">The Gaming Intelligence Platform</p>
-          <hr />
-          <p className="auth-slogan">Discover. Analyze.<br />Optimize. <span>Win.</span></p>
-          <ul className="auth-feats">
-            {[[Gamepad2, 'Game Insights', 'Meta, builds, and playstyle analysis'], [Layers, 'Build Optimizer', 'Create and refine the best builds'], [BarChart3, 'Game Hub', 'Share builds and setups with other players']].map(([I, t, d]) => {
-              const Icon = I as typeof Gamepad2;
-              return <li key={t as string}><span className="fi"><Icon className="i" /></span><div><b>{t as string}</b><small>{d as string}</small></div></li>;
-            })}
-          </ul>
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="auth-logo" src="/img/brand/logo-mark.png" alt="" width={200} height={190} />
+            <h1 className="auth-name">GameAkashic <span>AI</span></h1>
+            <p className="auth-slogan">Discover. Analyze. Optimize. Win.</p>
+          </div>
+          <div className="auth-genres" role="group" aria-label="Background picture">
+            {GENRES.map(([id, label], i) => (
+              <button key={id} type="button" aria-pressed={i === genre} onClick={() => { setPicked(true); setGenre(i); }}>{label}</button>
+            ))}
+          </div>
         </section>
 
         <section className="auth-card v2" aria-labelledby="title">
@@ -238,12 +264,6 @@ function Login() {
             </form>
           )}
         </section>
-
-        <aside className="auth-strip" aria-hidden="true">
-          {[['racing', 'Racing'], ['survival', 'Survival'], ['fps', 'FPS'], ['moba', 'MOBA']].map(([img, label]) => (
-            <div key={img} style={{ ['--img' as string]: `url(/img/login/${img}.jpg)` }}><span>{label}</span></div>
-          ))}
-        </aside>
       </div>
       <footer className="auth-notice"><FanNotice /></footer>
     </div>
