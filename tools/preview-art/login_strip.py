@@ -7,10 +7,11 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 S = 3  # output scale; the frames below are in the strip's 382 x 941 layout
 W, H = 382 * S, 941 * S
-# corners (top left, top right, bottom right, bottom left) and how far to shift each picture's crop
+# corners (top left, top right, bottom right, bottom left) and how far to shift each
+# picture's crop, or its exact crop box: the soldier picture has its own slanted frame, which must stay outside
 FRAMES = [
     ([(152, 80), (386, 22), (386, 208), (34, 296)], .28),
-    ([(124, 292), (386, 231), (386, 401), (14, 488)], .30),
+    ([(124, 292), (386, 231), (386, 401), (14, 488)], (352, 33, 1574, 886)),
     ([(96, 482), (386, 407), (386, 597), (2, 678)], .72),
     ([(134, 668), (386, 611), (386, 807), (26, 864)], .47),
 ]
@@ -42,9 +43,13 @@ for path, (pts, shift) in zip(sys.argv[1:5], FRAMES):
     x0, y0 = min(p[0] for p in pts), min(p[1] for p in pts)
     bw, bh = W - x0, max(p[1] for p in pts) - y0
     im = Image.open(path).convert('RGB')
-    cw = round(im.height * bw / bh)
-    left = round((im.width - cw) * shift)
-    im = im.crop((left, 0, left + cw, im.height)).resize((bw, bh), Image.LANCZOS)
+    if isinstance(shift, tuple):
+        box = shift
+    else:
+        cw = round(im.height * bw / bh)
+        left = round((im.width - cw) * shift)
+        box = (left, 0, left + cw, im.height)
+    im = im.crop(box).resize((bw, bh), Image.LANCZOS)
     big = Image.new('L', (W * 2, H * 2))
     ImageDraw.Draw(big).polygon([(x * 2, y * 2) for x, y in pts], fill=255)
     layer = Image.new('RGB', (W, H))

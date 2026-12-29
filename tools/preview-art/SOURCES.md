@@ -9,6 +9,6 @@ Files are in `frontend/public/img/preview/`. Rules were checked on 2026-12-29 an
 | cs2.jpg, deltaforce.jpg | Original art | None needed |
 | minecraft.jpg, dota2.jpg, cod.jpg | Earlier preview pictures, kept at the owner's request. Source not recorded | **No permission on record.** The owner asked the companies and had no answer as of 2026-12-29 |
 
-The sign-in page's `login-strip.jpg` is built by `login_strip.py` from four pictures the owner supplied on 2026-12-29 (valley, soldier, heroine, car). The owner has not yet said where they came from.
+The sign-in page's `login-strip.jpg` is built by `login_strip.py` from four pictures the owner supplied on 2026-12-29 (valley, soldier, heroine, car). The owner says they made these pictures (2026-12-29). The soldier was swapped for a newer picture the same day.
 
 Replace minecraft.jpg, dota2.jpg and cod.jpg if a company objects, or before the site has ads or paid plans.
