@@ -298,6 +298,16 @@ html { scrollbar-color: rgba(70, 120, 190, .35) #030B18; scrollbar-width: thin; 
 .pbuild > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
 .pbuild b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pbuild small { font-size: 12.5px; }
+/* Inter draws "5x5" as "5×5", which would misspell commands and file names. */
+.pbody, .pfiles, .pack-row { font-variant-ligatures: no-contextual; }
+.pfiles { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.pack-picker { display: grid; gap: 8px; margin-top: 8px; }
+.pack-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(6, 18, 40, .7); font-size: 13.5px; }
+.pack-row.pending { border-style: dashed; border-color: var(--cyan2); }
+.pack-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pack-row button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--text); }
+.pack-add { justify-self: start; cursor: pointer; }
+.pack-add:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .pcard-f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid rgba(22, 75, 128, .6); }
 .pact { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; color: #cfe0ff; font-size: 14px; }
 .pact:hover:not(:disabled) { background: rgba(0, 123, 255, .16); }

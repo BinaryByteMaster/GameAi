@@ -31,6 +31,7 @@ type Post struct {
 	Game      *BuildGame   `json:"game"`
 	Build     *PostBuild   `json:"build"`
 	Photos    []BuildPhoto `json:"photos"`
+	Files     []PostFile   `json:"files"`
 	Author    BuildOwner   `json:"author"`
 	IsOwner   bool         `json:"is_owner"`
 	Likes     int          `json:"likes"`
@@ -117,6 +118,7 @@ func (s *Store) scanPosts(ctx context.Context, rows pgx.Rows, viewer uuid.UUID) 
 		}
 		p.IsOwner = viewer != uuid.Nil && viewer == p.Author.ID
 		p.Photos = []BuildPhoto{}
+		p.Files = []PostFile{}
 		out = append(out, p)
 	}
 	if err := rows.Err(); err != nil || len(out) == 0 {
@@ -144,7 +146,10 @@ func (s *Store) scanPosts(ctx context.Context, rows pgx.Rows, viewer uuid.UUID) 
 		ph.URL = s.photoURL(path)
 		out[idx[pid]].Photos = append(out[idx[pid]].Photos, ph)
 	}
-	return out, prows.Err()
+	if err := prows.Err(); err != nil {
+		return nil, err
+	}
+	return out, s.addFiles(ctx, out, ids, idx)
 }
 
 // ListPosts lists published posts, newest first.
@@ -348,7 +353,7 @@ func (s *Store) UpdatePost(ctx context.Context, id, user uuid.UUID, in PostInput
 	return tx.Commit(ctx)
 }
 
-// DeletePost removes the user's post and returns its photo files for the caller to delete.
+// DeletePost removes the user's post and returns its photo, video and pack files for the caller to delete.
 func (s *Store) DeletePost(ctx context.Context, id, user uuid.UUID) ([]string, error) {
 	tx, err := s.DB.Begin(ctx)
 	if err != nil {
@@ -359,7 +364,8 @@ func (s *Store) DeletePost(ctx context.Context, id, user uuid.UUID) ([]string, e
 		return nil, err
 	}
 	var paths []string
-	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(object_path), '{}') FROM post_photos WHERE post_id = $1`, id).Scan(&paths); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(object_path), '{}') FROM (
+	    SELECT object_path FROM post_photos WHERE post_id = $1 UNION ALL SELECT object_path FROM post_files WHERE post_id = $1) f`, id).Scan(&paths); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM posts WHERE id = $1`, id); err != nil {
@@ -368,10 +374,11 @@ func (s *Store) DeletePost(ctx context.Context, id, user uuid.UUID) ([]string, e
 	return paths, tx.Commit(ctx)
 }
 
-// PostPhotoPaths lists the photo files of all of a user's posts (for account deletion).
+// PostPhotoPaths lists the photo, video and pack files of all of a user's posts (for account deletion).
 func (s *Store) PostPhotoPaths(ctx context.Context, author uuid.UUID) ([]string, error) {
 	var paths []string
-	err := s.DB.QueryRow(ctx, `SELECT coalesce(array_agg(pp.object_path), '{}') FROM post_photos pp
+	err := s.DB.QueryRow(ctx, `SELECT coalesce(array_agg(pp.object_path), '{}') FROM (
+	    SELECT post_id, object_path FROM post_photos UNION ALL SELECT post_id, object_path FROM post_files) pp
 	  JOIN posts po ON po.id = pp.post_id WHERE po.author_id = $1`, author).Scan(&paths)
 	return paths, err
 }

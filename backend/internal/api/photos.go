@@ -2,6 +2,7 @@ package api
 
 import (
 	"io"
+	"mime"
 	"net/http"
 	"strings"
 
@@ -136,6 +137,9 @@ func (s *Server) serveLocalMedia(l media.Local) gin.HandlerFunc {
 		c.Header("Cross-Origin-Resource-Policy", "cross-origin")
 		c.Header("Cache-Control", "public, max-age=86400")
 		c.Header("Content-Type", media.ContentType(c.Param("path")))
+		if media.IsPack(c.Param("path")) {
+			c.Header("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": media.PackName(c.Query("download"))}))
+		}
 		c.File(file) // answers Range requests, so videos can seek
 	}
 }

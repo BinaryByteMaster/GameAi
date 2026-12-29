@@ -20,10 +20,11 @@ import (
 )
 
 // Bucket is the Supabase Storage bucket for photos; VideoBucket holds
-// uploaded videos, with its own size and type limits.
+// uploaded videos and FileBucket Minecraft packs, with their own size and type limits.
 const (
 	Bucket      = "build-photos"
 	VideoBucket = "build-videos"
+	FileBucket  = "post-files"
 )
 
 type Store interface {
@@ -38,13 +39,16 @@ type Store interface {
 
 // SafePath matches the object paths this API makes: builds/<uuid>/<uuid>.jpg
 // for build photos and posts/<uuid>/<uuid>.jpg for community post photos, or
-// .mp4/.webm for videos.
-var SafePath = regexp.MustCompile(`^(builds|posts)/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|mp4|webm)$`)
+// .mp4/.webm for videos and .mcpack for a post's Minecraft packs.
+var SafePath = regexp.MustCompile(`^(builds|posts)/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|mp4|webm|mcpack)$`)
 
 // IsVideo tells whether an object path names a video.
 func IsVideo(path string) bool {
 	return strings.HasSuffix(path, ".mp4") || strings.HasSuffix(path, ".webm")
 }
+
+// IsPack tells whether an object path names a Minecraft pack.
+func IsPack(path string) bool { return strings.HasSuffix(path, ".mcpack") }
 
 // ContentType is the type an object is served with, from its extension.
 func ContentType(path string) string {
@@ -53,6 +57,8 @@ func ContentType(path string) string {
 		return "video/mp4"
 	case strings.HasSuffix(path, ".webm"):
 		return "video/webm"
+	case IsPack(path):
+		return PackType
 	}
 	return "image/jpeg"
 }
@@ -60,6 +66,9 @@ func ContentType(path string) string {
 func bucketFor(path string) string {
 	if IsVideo(path) {
 		return VideoBucket
+	}
+	if IsPack(path) {
+		return FileBucket
 	}
 	return Bucket
 }
@@ -104,12 +113,15 @@ func (s *Supabase) send(ctx context.Context, client *http.Client, method, path s
 	return res.StatusCode, b, nil
 }
 
-// EnsureBucket creates the public photo and video buckets if they do not exist yet.
+// EnsureBucket creates the public photo, video and pack buckets if they do not exist yet.
 func (s *Supabase) EnsureBucket(ctx context.Context) error {
 	if err := s.ensure(ctx, Bucket, MaxStoredBytes, []string{"image/jpeg"}); err != nil {
 		return err
 	}
-	return s.ensure(ctx, VideoBucket, MaxVideoBytes, VideoTypes)
+	if err := s.ensure(ctx, VideoBucket, MaxVideoBytes, VideoTypes); err != nil {
+		return err
+	}
+	return s.ensure(ctx, FileBucket, MaxPackBytes, []string{PackType})
 }
 
 func (s *Supabase) ensure(ctx context.Context, name string, maxBytes int, types []string) error {
