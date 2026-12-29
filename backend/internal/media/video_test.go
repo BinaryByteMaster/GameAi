@@ -46,10 +46,10 @@ func TestCheckVideo(t *testing.T) {
 		t.Fatalf("mp4: %+v %v", v, err)
 	}
 
-	long := append(append([]byte{}, ftyp...), box("moov", mvhd(600, 600*61))...)
+	long := append(append([]byte{}, ftyp...), box("moov", mvhd(600, 600*301))...)
 	f, n = tempFile(t, long)
 	if _, err := CheckVideo(f, n); err == nil {
-		t.Fatal("61 s video accepted")
+		t.Fatal("video over 5 minutes accepted")
 	}
 
 	f, n = tempFile(t, append([]byte{0x1A, 0x45, 0xDF, 0xA3}, make([]byte, 40)...))

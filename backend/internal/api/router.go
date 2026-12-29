@@ -41,6 +41,7 @@ func (s *Server) Router() *gin.Engine {
 		"/api/v1/posts/:id/photos":  media.MaxUploadBytes + 64<<10,
 		"/api/v1/builds/:id/videos": media.MaxVideoBytes,
 		"/api/v1/posts/:id/videos":  media.MaxVideoBytes,
+		"/api/v1/posts/:id/files":   media.MaxPackBytes,
 	}))
 	r.NoRoute(func(c *gin.Context) { httpx.NotFound(c) })
 
@@ -96,6 +97,8 @@ func (s *Server) Router() *gin.Engine {
 	me.POST("/posts/:id/photos", s.uploadPostPhoto)
 	me.DELETE("/posts/:id/photos/:photo", s.deletePostPhoto) // photos and videos
 	me.POST("/posts/:id/videos", s.uploadPostVideo)
+	me.POST("/posts/:id/files", s.uploadPostFile) // Minecraft packs
+	me.DELETE("/posts/:id/files/:file", s.deletePostFile)
 	me.PUT("/posts/:id/like", s.likePost)
 	me.DELETE("/posts/:id/like", s.unlikePost)
 	me.POST("/posts/:id/comments", s.addComment)

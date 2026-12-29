@@ -43,7 +43,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 }
 
 /**
- * Sends a file as the raw request body (videos), reporting upload progress
+ * Sends a file as the raw request body (videos and packs), reporting upload progress
  * from 0 to 1. fetch() can't report upload progress, so this uses XHR.
  */
 export async function apiUpload<T>(path: string, file: Blob, contentType: string, onProgress?: (done: number) => void): Promise<T> {
@@ -59,7 +59,7 @@ export async function apiUpload<T>(path: string, file: Blob, contentType: string
       let data: { code?: string; message?: string; request_id?: string } = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
       if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
-      else if (xhr.status === 413) reject(new ApiError(413, 'too_large', data.message || 'That video is too large.'));
+      else if (xhr.status === 413) reject(new ApiError(413, 'too_large', data.message || 'That file is too large.'));
       else reject(new ApiError(xhr.status, data.code || 'error', data.message || `Upload failed (${xhr.status})`, data.request_id));
     };
     xhr.send(file);
@@ -127,6 +127,9 @@ export const isVideo = (p: BuildPhoto) => p.kind === 'video';
 
 // Photo URLs from the API's local store (development) are relative to the API.
 export const mediaUrl = (u: string) => (u.startsWith('/') ? `${API_URL}${u}` : u);
+
+/** A Minecraft pack on a post, for other players to download. */
+export type PostFile = { id: string; name: string; url: string; bytes: number };
 
 export type BuildItem = { position: number; item_id: string | null; name: string; slot: string; quantity: number | null };
 
@@ -246,6 +249,7 @@ export type Post = {
   game: { id: string; slug: string; name: string } | null;
   build: { id: string; title: string; character: string | null; game: { id: string; slug: string; name: string }; items: number } | null;
   photos: BuildPhoto[];
+  files: PostFile[];
   author: { id: string; display_name: string };
   is_owner: boolean;
   likes: number;

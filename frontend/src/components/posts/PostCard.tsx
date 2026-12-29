@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Heart, Layers, MessageCircle, Pencil, Send, Trash2 } from 'lucide-react';
+import { Download, Heart, Layers, MessageCircle, Pencil, Send, Trash2 } from 'lucide-react';
 import BuildPhotos from '@/components/BuildPhotos';
+import { packSize } from '@/components/PackPicker';
 import { ErrorState, GameBadge } from '@/components/ui';
-import { api, POST_KINDS, type Post, type PostComment } from '@/lib/api';
+import { api, mediaUrl, POST_KINDS, type Post, type PostComment } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePostComments } from '@/lib/queries';
 
@@ -98,6 +99,19 @@ export default function PostCard({ post, onEdit, onDelete }: { post: Post; onEdi
       <h3>{post.title}</h3>
       {post.body && <p className="pbody">{post.body}</p>}
       {post.photos.length > 0 && <BuildPhotos photos={post.photos} title={post.title} />}
+      {post.files?.length > 0 && (
+        <ul className="pfiles" aria-label="Minecraft packs to download">
+          {post.files.map((f) => (
+            <li key={f.id}>
+              <a className="pbuild" href={mediaUrl(f.url)} download={f.name}>
+                <Download className="i sm" />
+                <span><b>{f.name}</b><small className="muted">Minecraft pack · {packSize(f.bytes)}</small></span>
+                <span className="link2">Download</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {post.build && (
         <Link className="pbuild" href={`/builds/${post.build.id}`}>
           <Layers className="i sm" />

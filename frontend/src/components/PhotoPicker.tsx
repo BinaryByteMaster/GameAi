@@ -3,7 +3,7 @@
 import { ImagePlus, Play, X } from 'lucide-react';
 import { api, apiUpload, isVideo, mediaUrl, type BuildPhoto } from '@/lib/api';
 import {
-  formatDuration, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MAX_VIDEOS, MEDIA_TYPES, PHOTO_TYPES,
+  formatDuration, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_MINUTES, MAX_VIDEOS, MEDIA_TYPES, PHOTO_TYPES,
   readVideo, shrinkPhoto, VIDEO_TYPES, type VideoInfo,
 } from '@/lib/photos';
 
@@ -49,7 +49,7 @@ export default function PhotoPicker({ kept, pending, max, maxVideos = MAX_VIDEOS
           skipped.push(`${file.name}: this browser can't play it. Save it as MP4 (H.264) and try again`);
           continue;
         }
-        if (info.durationMs > MAX_VIDEO_SECONDS * 1000 + 500) { skipped.push(`${file.name}: videos can be at most ${MAX_VIDEO_SECONDS} seconds`); continue; }
+        if (info.durationMs > MAX_VIDEO_MINUTES * 60_000 + 500) { skipped.push(`${file.name}: videos can be at most ${MAX_VIDEO_MINUTES} minutes`); continue; }
         added.push({ file, preview: URL.createObjectURL(file), video: info });
         vr--;
       } else if (PHOTO_TYPES.split(',').includes(file.type)) {

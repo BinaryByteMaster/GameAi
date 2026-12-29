@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Globe, X } from 'lucide-react';
+import PackPicker, { uploadPacks } from '@/components/PackPicker';
 import PhotoPicker, { uploadPhotos, type PendingPhoto } from '@/components/PhotoPicker';
 import { ErrorState } from '@/components/ui';
-import { api, POST_KINDS, type BuildPhoto, type Post, type PostInput, type PostKind } from '@/lib/api';
-import { MAX_POST_PHOTOS, MAX_VIDEO_SECONDS } from '@/lib/photos';
+import { api, POST_KINDS, type BuildPhoto, type Post, type PostFile, type PostInput, type PostKind } from '@/lib/api';
+import { MAX_POST_PHOTOS, MAX_VIDEO_MINUTES } from '@/lib/photos';
 import { useGames, useMyBuilds } from '@/lib/queries';
 
 const PLACEHOLDER: Record<PostKind, string> = {
@@ -39,6 +40,8 @@ export default function PostComposer({ initial, preset, onClose, onSaved }: {
   const [build, setBuild] = useState(initial ? initial.build?.id || '' : preset?.build || '');
   const [kept, setKept] = useState<BuildPhoto[]>(initial?.photos || []);
   const [pending, setPending] = useState<PendingPhoto[]>([]);
+  const [keptPacks, setKeptPacks] = useState<PostFile[]>(initial?.files || []);
+  const [packs, setPacks] = useState<File[]>([]);
   const [note, setNote] = useState('');
   // Set once the post exists, so retrying after a failed photo upload doesn't post twice.
   const [savedId, setSavedId] = useState<string | null>(initial?.id || null);
@@ -71,6 +74,14 @@ export default function PostComposer({ initial, preset, onClose, onSaved }: {
       for (const p of initial?.photos || []) {
         if (!kept.some((k) => k.id === p.id)) post = await api<Post>(`/posts/${post.id}/photos/${p.id}`, { method: 'DELETE' });
       }
+      for (const f of initial?.files || []) {
+        if (!keptPacks.some((k) => k.id === f.id)) post = await api<Post>(`/posts/${post.id}/files/${f.id}`, { method: 'DELETE' });
+      }
+      await uploadPacks(post.id, [...packs], setNote, (res, f) => {
+        post = res;
+        setKeptPacks(res.files);
+        setPacks((cur) => cur.filter((x) => x !== f));
+      });
       await uploadPhotos<Post>(`/posts/${post.id}/photos`, [...pending], setNote, (res, p) => {
         post = res;
         setKept(res.photos);
@@ -132,7 +143,10 @@ export default function PostComposer({ initial, preset, onClose, onSaved }: {
             <p className="pc-hint"><Globe className="i tiny" /> Sharing makes this build public, so players can open and copy it.</p>
           )}
           <PhotoPicker kept={kept} pending={pending} max={MAX_POST_PHOTOS} onKept={setKept} onPending={setPending} note={note} onNote={setNote}
-            label={`Images and video (optional): up to ${MAX_POST_PHOTOS} screenshots, maps or results (JPEG, PNG or WebP), and one short clip (MP4, MOV or WebM, up to ${MAX_VIDEO_SECONDS} seconds and 30 MB).`} />
+            label={`Images and video (optional): up to ${MAX_POST_PHOTOS} screenshots, maps or results (JPEG, PNG or WebP), and one video (MP4, MOV or WebM, up to ${MAX_VIDEO_MINUTES} minutes and 30 MB).`} />
+          {(game === 'minecraft' || keptPacks.length > 0 || packs.length > 0) && (
+            <PackPicker kept={keptPacks} pending={packs} onKept={setKeptPacks} onPending={setPacks} />
+          )}
           {save.error && <ErrorState error={save.error} />}
           <div className="page-actions" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>

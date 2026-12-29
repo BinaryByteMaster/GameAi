@@ -29,11 +29,11 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
   }
 }
 
-// Uploaded videos. Storage on the free plan is small, so videos are short;
+// Uploaded videos. Storage on the free plan is small, so video files are small;
 // the API checks the same limits (backend media/video.go, store/videos.go).
 export const MAX_VIDEOS = 1;
 export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
-export const MAX_VIDEO_SECONDS = 60;
+export const MAX_VIDEO_MINUTES = 5;
 export const VIDEO_TYPES = 'video/mp4,video/webm,video/quicktime';
 export const MEDIA_TYPES = `${PHOTO_TYPES},${VIDEO_TYPES}`;
 

@@ -68,7 +68,7 @@ func (s *Server) spoolVideo(c *gin.Context, size int64) (f *os.File, v media.Vid
 	case c.Query("duration_ms") != "":
 		d := queryInt(c, "duration_ms", 0)
 		if d > media.MaxVideoMillis {
-			httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "videos can be at most 60 seconds long")
+			httpx.Fail(c, http.StatusUnprocessableEntity, "validation_failed", "videos can be at most 5 minutes long")
 			return nil, v, vin, cleanup, false
 		}
 		vin.DurationMs = &d
