@@ -3,7 +3,8 @@
   python3 tools/item-pictures/gen.py --icons <game-icons/icons checkout> \\
       --pack <Athemis/PixelPerfectionCE checkout> [--only minecraft ...]
 
-Writes frontend/public/img/items/<game>/<external_id>.webp and CREDITS.md.
+Covers League of Legends, Valorant and Minecraft. Writes
+frontend/public/img/items/<game>/<external_id>.webp and SYMBOLS.md.
 The item list comes from tools/item-categories, so the two can't drift: the run
 fails if an item has no picture. League and Valorant files are downloaded from
 Riot (Data Dragon, Public Content Catalog). Needs: pip install pillow numpy cairosvg."""
@@ -17,7 +18,6 @@ import sys
 import urllib.request
 import zipfile
 
-import cairosvg
 from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -28,8 +28,6 @@ CATALOG = "https://valorant.dyn.riotcdn.net/x/content-catalog/PublicContentCatal
 
 sys.path.insert(0, str(HERE))
 import glyphs  # noqa: E402
-import guns  # noqa: E402
-import icons  # noqa: E402
 import minecraft  # noqa: E402
 
 
@@ -54,10 +52,6 @@ def save(game, ext, im, lossless=False):
     p = OUT / game / (ext + ".webp")
     p.parent.mkdir(parents=True, exist_ok=True)
     im.save(p, "WEBP", quality=88, method=4, lossless=lossless)
-
-
-def raster(svg, w):
-    return Image.open(io.BytesIO(cairosvg.svg2png(svg.encode(), output_width=w))).convert("RGBA")
 
 
 def lol(g):
@@ -121,19 +115,6 @@ def craft(g):
         save(g.slug, i["ext"], minecraft.draw(i["ext"], i["cat"][1]), lossless=True)
 
 
-def dota(g):
-    for i in g.items:
-        save(g.slug, i["ext"], raster(icons.svg(*icons.DOTA[i["cat"][1]][i["name"]]), 128))
-
-
-def shooter(table, symbols):
-    def run(g):
-        for i in g.items:
-            name = i["ext"].split("/")[1]
-            save(g.slug, i["ext"], raster(table[name](), 256) if name in table else raster(icons.svg(*symbols[i["name"]]), 128))
-    return run
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--icons", type=pathlib.Path, required=True)
@@ -142,8 +123,7 @@ def main():
     a = ap.parse_args()
     glyphs.ICONS, minecraft.TEX = a.icons, a.pack / "assets" / "minecraft" / "textures"
     ic = load_items()
-    jobs = [(ic.lol(), lol), (ic.valorant(), valorant), (ic.minecraft(), craft), (ic.dota(), dota),
-            (ic.cod(), shooter(guns.COD, icons.COD)), (ic.cs2(), shooter(guns.CS2, icons.CS2)), (ic.delta_force(), shooter(guns.DF, {}))]
+    jobs = [(ic.lol(), lol), (ic.valorant(), valorant), (ic.minecraft(), craft)]
     for g, job in jobs:
         if a.only and g.slug not in a.only:
             continue

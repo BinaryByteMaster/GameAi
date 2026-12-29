@@ -24,13 +24,8 @@ export function PictureCredit({ game, name }: { game: string; name: string }) {
         contributors, with our changes, under {link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')}. Some symbols
         from {link('https://game-icons.net', 'game-icons.net')} ({link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0')}).</>
     );
-  } else if (game === 'delta-force') {
-    text = <>Item pictures: our own drawings, not {name}&rsquo;s official pictures.</>;
   } else {
-    text = (
-      <>Item pictures: drawings, not {name}&rsquo;s official pictures. Symbols by Lorc, Delapouite and other artists
-        at {link('https://game-icons.net', 'game-icons.net')}, recoloured, under {link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0')}.</>
-    );
+    return null;
   }
   return <small className="item-credit">{text}</small>;
 }
